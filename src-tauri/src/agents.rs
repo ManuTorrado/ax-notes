@@ -1,5 +1,5 @@
 pub mod mcp;
-use crate::database::Database;
+use crate::database::NotesService;
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -107,7 +107,7 @@ fn request(agent: &str, prompt: String, access: Channel<Value>) -> Result<String
 }
 #[tauri::command]
 pub async fn ask_agent(
-    db: tauri::State<'_, Database>,
+    db: tauri::State<'_, NotesService>,
     agent: String,
     prompt: String,
     access: Channel<Value>,

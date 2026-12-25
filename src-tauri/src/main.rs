@@ -9,7 +9,7 @@ fn main() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            app.manage(database::Database::open(&dir.join("notes.sqlite3"))?);
+            app.manage(database::NotesService::open(&dir.join("notes.sqlite3"))?);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
