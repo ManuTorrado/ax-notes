@@ -1,0 +1,73 @@
+name: Release Ax Notes
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bundle: deb
+            extension: deb
+          - os: windows-latest
+            bundle: nsis
+            extension: exe
+          - os: macos-latest
+            bundle: dmg
+            extension: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf build-essential
+      - run: rustup update stable --no-self-update
+      - run: npm ci
+      - name: Generate native icons
+        run: npm run tauri -- icon src-tauri/icons/logo.svg
+      - name: Build installer
+        shell: bash
+        run: |
+          echo '{"bundle":{"icon":["icons/icon.png","icons/icon.ico","icons/icon.icns"]}}' > src-tauri/ci.json
+          npm run tauri -- build --config src-tauri/ci.json --bundles ${{ matrix.bundle }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.bundle }}
+          path: src-tauri/target/release/bundle/${{ matrix.bundle }}/*.${{ matrix.extension }}
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: installers
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: main-${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" installers/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Ax Notes · $TAG" \
+            --generate-notes
