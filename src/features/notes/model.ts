@@ -50,4 +50,4 @@ const initial = [
 ];
 
 export { block, row, page, initial, type Row, type Block };
-export type Page = ReturnType<typeof page>;
+export type Page = ReturnType<typeof page> & { fullWidth?: boolean };

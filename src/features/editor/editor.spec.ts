@@ -91,3 +91,40 @@ test("delete blocks and columns and undo consecutive deletions", async ({
   await expect(blocks).toHaveCount(original.length);
   expect(await ids()).toEqual(original);
 });
+
+test("show column and drag controls on hover", async ({ page }) => {
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  const input = page.locator("textarea").first();
+  await expect(input).not.toHaveAttribute("placeholder");
+  await page.locator(".layout").click();
+  await page.getByText("2 columns").click();
+  await page.locator(".title").hover();
+  const controls = [".layout", ".pick", ".handle"].map((selector) =>
+    page.locator(selector).first(),
+  );
+  for (const control of controls) await expect(control).toHaveCSS("opacity", "0");
+  await input.hover();
+  for (const control of controls) await expect(control).toHaveCSS("opacity", "1");
+  await expect(page.locator(".pick").last()).toHaveCSS("opacity", "0");
+});
+
+test("remember full width independently for each page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  await page.locator(".title").fill("Wide notes");
+  const toggle = page.getByRole("button", { name: "Full width" });
+  const article = page.locator(".workspace > article");
+  await expect(article).toHaveCSS("width", "780px");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => article.evaluate(el => el.clientWidth)).toBeGreaterThan(780);
+  await page.getByText("New page").click();
+  await expect(article).toHaveCSS("width", "780px");
+  await page.reload();
+  await page.locator("aside").getByText("Wide notes").click();
+  await expect(article).toHaveCSS("max-width", "none");
+  await toggle.click();
+  await expect(article).toHaveCSS("width", "780px");
+});

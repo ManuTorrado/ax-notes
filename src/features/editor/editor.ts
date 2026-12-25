@@ -1,3 +1,5 @@
+import "../notes/note-search";
+import "../latex/symbols";
 import { editorPlugins } from "../plugins/editor-plugins";
 import { LocalizedElement, msg } from "../../i18n";
 import "../settings/settings";
@@ -20,7 +22,7 @@ import { initPlugins, type PluginCommand } from "../plugins/api";
 import { applyTemplate } from "./input";
 import { openNotes, persist, storage, guardClose } from "../../os/notes";
 import { selectRectangle } from "./selection";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { renderFormula } from "../latex/formula";
 import { icon } from "../../components/icon";
@@ -36,6 +38,7 @@ import { onInput, onKey } from "./input";
 import { changeColumn, type ColumnAction } from "../columns/actions";
 import {
   Layers,
+  StretchHorizontal,
   PanelLeft,
   Plus,
   FileText,
@@ -283,7 +286,7 @@ export class Notes extends LocalizedElement {
     return html`<textarea
       rows="1"
       id="b${b.id}"
-      placeholder="${b.kind === 3 ? msg("Write LaTeX") : msg("Type or use / for commands")}"
+      placeholder=${b.kind === 3 ? msg("Write LaTeX") : nothing}
       .value=${b.text}
       @input=${(e: InputEvent) => onInput(this, b, e)}
       @keydown=${(e: KeyboardEvent) => onKey(this, b, r, e)}
@@ -611,6 +614,19 @@ export class Notes extends LocalizedElement {
           ><label
             >${icon(CloudCheck)}${this.statusText}${this.status === "failed" ? html`<button @click=${() => this.save()}>${msg("Retry")}</button>` : ""}</label
           >
+          <button
+            title=${msg("Full width")}
+            aria-label=${msg("Full width")}
+            aria-pressed=${!!this.p.fullWidth}
+            class=${this.p.fullWidth ? "active" : ""}
+            @click=${() => {
+              this.p.fullWidth = !this.p.fullWidth;
+              this.save();
+            }}
+          >
+            ${icon(StretchHorizontal)}
+          </button>
+          <ax-symbols></ax-symbols>
           <ax-settings
             @plugins-changed=${()=>this.requestUpdate()}
             @notes-synced=${(e: CustomEvent<Page[]>) => {
@@ -629,7 +645,7 @@ export class Notes extends LocalizedElement {
             }}
           ></ax-settings>
         </header>
-        <article>
+        <article class=${this.p.fullWidth ? "full-width" : ""}>
           <ax-page-emoji
             .emoji=${this.p.emoji || ""}
             @emoji-change=${(e: CustomEvent<string>) => {
@@ -722,6 +738,10 @@ export class Notes extends LocalizedElement {
       }
       <div class="marquee"></div>
     </main>
+    <ax-note-search
+      .pages=${this.pages}
+      @navigate=${(e: CustomEvent<Page>) => this.navigate(e.detail)}
+    ></ax-note-search>
     ${editorPlugins(this.p, (text) => {
       this.p.rows.push(row(1, block(text)));
       this.save();
