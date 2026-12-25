@@ -1,0 +1,14 @@
+{
+  "name": "Océano",
+  "scheme": "dark",
+  "colors": {
+    "background": "#102530",
+    "surface": "#173442",
+    "text": "#e5f5fa",
+    "muted": "#a4bfca",
+    "accent": "#62e2ce",
+    "highlight": "#204b51",
+    "border": "#365662",
+    "danger": "#ff9ca8"
+  }
+}

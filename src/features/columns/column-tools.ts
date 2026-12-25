@@ -15,11 +15,11 @@ class ColumnTools extends LocalizedElement {
       cursor: pointer;
       border: none;
       padding: 8px;
-      color: #696976;
+      color: var(--muted);
       font: inherit;
     }
     button:hover {
-      background: #edeafa;
+      background: var(--highlight);
     }
     strong {
       padding: 0 10px;
@@ -32,19 +32,19 @@ class ColumnTools extends LocalizedElement {
       display: flex;
       align-items: center;
       white-space: nowrap;
-      background: white;
+      background: var(--background);
       box-shadow: 0 6px 28px #25185024;
-      border: 1px solid #ded8f3;
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 6px;
       z-index: 5;
     }
     .column-tools strong {
       font-size: 14px;
-      color: #654cca;
+      color: var(--accent);
     }
     .column-tools button:last-child {
-      color: #ae3050;
+      color: var(--danger);
     }
   `;
   columnAction(detail: ColumnAction) {

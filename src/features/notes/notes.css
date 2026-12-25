@@ -1,7 +1,7 @@
 aside {
   width: 222px;
-  background: #f7f7fa;
-  border-right: 1px solid #ececf1;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
   padding: 22px 13px;
   overflow: auto;
 }
@@ -12,14 +12,14 @@ strong {
 }
 strong svg,
 .active {
-  color: #6850cc;
+  color: var(--accent);
 }
 small {
   display: block;
   font-size: 10px;
   letter-spacing: 1.4px;
   font-weight: 700;
-  color: #898894;
+  color: var(--muted);
   margin: 42px 10px 10px;
 }
 .title {
@@ -29,17 +29,17 @@ small {
   margin-top: 10px;
 }
 .page-link {
-  color: #393447;
+  color: var(--text);
   font-size: 16px;
   width: 100%;
   padding: 7px 4px;
   text-align: left;
 }
 .page-link span {
-  border-bottom: 1px solid #ccc6de;
+  border-bottom: 1px solid var(--border);
 }
 .page-link svg {
-  color: #6850cc;
+  color: var(--accent);
 }
 header .parent {
   max-width: 25%;

@@ -26,7 +26,7 @@ export class MarkdownPreview extends LitElement {
     }
     code,
     pre {
-      background: #f1eff8;
+      background: var(--surface);
       border-radius: 4px;
       padding: 2px 4px;
     }
@@ -35,7 +35,7 @@ export class MarkdownPreview extends LitElement {
       padding: 10px;
     }
     blockquote {
-      border-left: 3px solid #9585d9;
+      border-left: 3px solid var(--accent);
       padding-left: 12px;
     }
     table {
@@ -43,11 +43,11 @@ export class MarkdownPreview extends LitElement {
     }
     td,
     th {
-      border: 1px solid #ddd;
+      border: 1px solid var(--border);
       padding: 5px 10px;
     }
     a {
-      color: #654cca;
+      color: var(--accent);
     }
   `;
   updated() {

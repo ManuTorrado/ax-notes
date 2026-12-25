@@ -9,9 +9,9 @@ export class PageMenu extends LocalizedElement {
       position: fixed;
       inset: auto;
       margin: 0;
-      border: 1px solid #e8e6ef;
+      border: 1px solid var(--border);
       border-radius: 10px;
-      background: white;
+      background: var(--background);
       box-shadow: 0 6px 22px #29223a22;
       padding: 5px;
     }
@@ -25,20 +25,20 @@ export class PageMenu extends LocalizedElement {
       border: 0;
       border-radius: 6px;
       width: 165px;
-      background: white;
-      color: #bc344a;
+      background: var(--background);
+      color: var(--danger);
       font: 14px system-ui;
       padding: 9px 12px;
       cursor: pointer;
     }
     button:hover,
     button:focus-visible {
-      background: #fff0f2;
+      background: color-mix(in srgb, var(--danger) 12%, var(--background));
     }
     p {
       max-width: 180px;
       margin: 8px;
-      color: #a32e42;
+      color: var(--danger);
     }
   `;
   private action?: () => Promise<void>;

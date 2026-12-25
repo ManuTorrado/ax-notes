@@ -17,3 +17,10 @@ Feature: Block editing
     When I press ArrowUp
     Then the cursor moves to the first line of the same block
     And pressing ArrowUp again moves it to the previous block
+
+  Scenario: Undo selected block deletion
+    Given I have selected multiple blocks
+    When I press Delete
+    Then the selected blocks disappear
+    When I press Control+Z
+    Then the blocks return to their original positions

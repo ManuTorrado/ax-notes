@@ -21,12 +21,12 @@ export class PageTreeView extends LocalizedElement {
       display: flex;
       align-items: center;
       border-radius: 7px;
-      color: #696976;
+      color: var(--muted);
     }
     div:hover,
     div.current {
-      background: #edeafa;
-      color: #654cca;
+      background: var(--highlight);
+      color: var(--accent);
     }
     button {
       background: none;
@@ -47,7 +47,7 @@ export class PageTreeView extends LocalizedElement {
       padding: 6px 3px;
     }
     .toggle:hover {
-      background: #ded8f7;
+      background: var(--highlight);
     }
     [aria-expanded="true"] svg {
       transform: rotate(90deg);
@@ -69,7 +69,7 @@ export class PageTreeView extends LocalizedElement {
     ul ul {
       margin-left: 11px;
       padding-left: 5px;
-      border-left: 1px solid #dddbe9;
+      border-left: 1px solid var(--border);
     }
   `;
   private branch(pages: Page[]): TemplateResult {

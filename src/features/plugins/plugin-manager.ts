@@ -14,7 +14,7 @@ class PluginManager extends LocalizedElement {
   static styles = css`
     :host {
       display: block;
-      border-top: 1px solid #eeedf3;
+      border-top: 1px solid var(--border);
       padding-top: 18px;
     }
     header,
@@ -32,7 +32,7 @@ class PluginManager extends LocalizedElement {
     }
     article {
       padding: 16px 0;
-      border-bottom: 1px solid #eeedf3;
+      border-bottom: 1px solid var(--border);
     }
     article div {
       margin-right: auto;
@@ -42,25 +42,25 @@ class PluginManager extends LocalizedElement {
       border: 0;
       border-radius: 8px;
       padding: 9px 12px;
-      background: #edeafa;
-      color: #654cca;
+      background: var(--highlight);
+      color: var(--accent);
       font: inherit;
       cursor: pointer;
     }
     header button {
-      background: #6850cc;
-      color: white;
+      background: var(--accent);
+      color: var(--background);
     }
     button.danger,
     [role="alert"] {
-      color: #ac284b;
+      color: var(--danger);
     }
     input {
-      accent-color: #6850cc;
+      accent-color: var(--accent);
     }
     small,
     p {
-      color: #696976;
+      color: var(--muted);
     }
     h3,
     p {
@@ -69,7 +69,7 @@ class PluginManager extends LocalizedElement {
     .empty {
       text-align: center;
       padding: 9vh 10px;
-      color: #6850cc;
+      color: var(--accent);
     }
   `;
   async run(action: () => Promise<void>) {

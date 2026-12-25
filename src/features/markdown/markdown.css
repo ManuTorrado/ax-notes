@@ -4,7 +4,7 @@
   letter-spacing: -0.6px;
 }
 .k2 input {
-  accent-color: #7555db;
+  accent-color: var(--accent);
   width: 17px;
   height: 17px;
   margin: 4px 2px 0 0;
@@ -12,7 +12,7 @@
 }
 .done .content {
   text-decoration: line-through;
-  color: #93929d;
+  color: var(--muted);
 }
 .k4 .content {
   font-size: 32px;
@@ -44,13 +44,13 @@ hr {
 }
 .k8 .content {
   font-weight: 700;
-  color: #696976;
+  color: var(--muted);
   font-size: 14px;
 }
 .k9 .content {
-  border-left: 3px solid #9585d9;
+  border-left: 3px solid var(--accent);
   padding-left: 12px;
-  color: #605975;
+  color: var(--muted);
 }
 .k10:before {
   content: "•";
@@ -65,12 +65,12 @@ hr {
   line-height: 25px;
 }
 .k12 .content {
-  background: #f4f3f9;
+  background: var(--surface);
   font: 15px/1.6 monospace;
   padding: 10px;
   border-radius: 6px;
 }
 hr {
   border: none;
-  border-top: 2px solid #dad9e0;
+  border-top: 2px solid var(--border);
 }

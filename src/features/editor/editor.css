@@ -28,13 +28,13 @@ label {
 }
 header {
   height: 57px;
-  border-bottom: 1px solid #efeff3;
+  border-bottom: 1px solid var(--border);
   padding: 0 24px;
-  color: #888894;
+  color: var(--muted);
   font-size: 13px;
 }
 header span {
-  color: #373741;
+  color: var(--text);
 }
 label {
   margin-left: auto;
@@ -66,7 +66,7 @@ textarea,
 .layout,
 .add {
   padding: 3px;
-  color: #b9b8c4;
+  color: var(--muted);
 }
 .handle,
 .layout {
@@ -85,7 +85,7 @@ textarea,
   opacity: 1;
 }
 .new {
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
   width: 100%;
   border-radius: 0;
   padding: 14px 0;
@@ -95,37 +95,37 @@ section {
   top: 100%;
   left: 0;
   z-index: 3;
-  background: white;
-  border: 1px solid #eee;
+  background: var(--background);
+  border: 1px solid var(--border);
   padding: 6px;
   width: 185px;
   border-radius: 12px;
   box-shadow: 0 6px 25px #24213919;
 }
 .over {
-  box-shadow: 0 -2px #7054cb;
+  box-shadow: 0 -2px var(--accent);
 }
 main:focus {
   outline: none;
 }
 .block.selected,
 .block.selected .math {
-  background: #e8e3ff;
+  background: var(--highlight);
   border-radius: 6px;
 }
 .block.selected {
-  box-shadow: 0 0 0 2px #e8e3ff;
+  box-shadow: 0 0 0 2px var(--highlight);
 }
 .selected .handle {
-  color: #6850cc;
+  color: var(--accent);
 }
 .marquee {
   display: none;
   position: fixed;
   pointer-events: none;
   z-index: 10;
-  background: #7555db20;
-  border: 1px solid #855eea;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  border: 1px solid var(--accent);
   border-radius: 3px;
 }
 .content {

@@ -11,7 +11,7 @@ class GitSettings extends LocalizedElement {
     :host {
       display: block;
       padding: 16px;
-      background: #f7f6fc;
+      background: var(--surface);
       border-radius: 12px;
     }
     label,
@@ -26,13 +26,13 @@ class GitSettings extends LocalizedElement {
       box-sizing: border-box;
       font: inherit;
       padding: 10px;
-      border: 1px solid #d9d6e5;
+      border: 1px solid var(--border);
       border-radius: 7px;
       margin-top: 10px;
     }
     button {
-      background: #6850cc;
-      color: white;
+      background: var(--accent);
+      color: var(--background);
       border: none;
       border-radius: 8px;
       padding: 10px 14px;
@@ -43,14 +43,14 @@ class GitSettings extends LocalizedElement {
     }
     p {
       font-size: 13px;
-      color: #625e71;
+      color: var(--muted);
       line-height: 1.5;
     }
     [role="alert"] {
-      color: #a42645;
+      color: var(--danger);
     }
     [role="status"] {
-      color: #5142a0;
+      color: var(--accent);
     }
   `;
   private async sync(e: SubmitEvent) {

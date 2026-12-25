@@ -2,23 +2,24 @@
   box-sizing: border-box;
 }
 body {
+  background: var(--background);
   margin: 0;
   font: 14px system-ui;
-  color: #282832;
+  color: var(--text);
 }
 button {
   font: inherit;
   background: none;
   border: none;
   border-radius: 7px;
-  color: #696976;
+  color: var(--muted);
   cursor: pointer;
   padding: 8px 10px;
 }
 button:hover,
 .active {
-  background: #edeafa;
-  color: #654cca;
+  background: var(--highlight);
+  color: var(--accent);
 }
 button:disabled {
   opacity: 0.35;

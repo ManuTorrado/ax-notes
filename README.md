@@ -12,6 +12,12 @@ English is the project language and the default interface language. Change it in
 - Extend LocalizedElement for Lit components that render messages. It requests a new render when the language changes.
 - Keep persisted format IDs and plugin commands stable. Both English and Spanish shortcut names are accepted.
 
+## Themes
+
+Open **Settings → Themes** to switch between Light (default) and Dark. Choose **Install theme** to apply a local JSON file. The app saves installed themes and your selection on this device. Uninstalling the active theme restores Light.
+
+To create a theme, copy [Ocean](examples/ocean.theme.json), give it a unique name (up to 60 characters) and set `scheme` to `light` or `dark` for native controls. Keep all eight colors in `#RRGGBB` format and the file under 16 KiB. Check text contrast against both the background and sidebar surface.
+
 ## Development
 
 Each folder in [features](src/features) contains a Gherkin description and Playwright tests. Shared operating system adapters live in [src/os](src/os). See the [plugin guide](PLUGINS.md) for templates and Git sync.

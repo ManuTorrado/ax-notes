@@ -1,6 +1,6 @@
 .math {
-  background: #f8f7fd;
-  border: 1px solid #edeaf9;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   width: 100%;
   overflow: auto;
@@ -14,5 +14,5 @@
 .content textarea:focus + ax-markdown[has-math] {
   display: block;
   padding: 6px 0;
-  color: #574697;
+  color: var(--accent);
 }

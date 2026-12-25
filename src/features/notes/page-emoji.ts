@@ -21,7 +21,7 @@ class PageEmoji extends LocalizedElement {
     button {
       display: grid;
       place-items: center;
-      color: #6551bc;
+      color: var(--accent);
       cursor: pointer;
       border: 0;
       background: none;
@@ -32,19 +32,20 @@ class PageEmoji extends LocalizedElement {
     .badge {
       width: 56px;
       height: 56px;
-      background: #edeafa;
+      background: var(--highlight);
       border-radius: 16px;
       font-size: 34px;
     }
     button:hover,
     .badge:hover {
-      background: #e4defc;
+      background: var(--highlight);
     }
     dialog {
+      background: var(--background);
       width: min(340px, 85vw);
-      border: 1px solid #e8e6ef;
+      border: 1px solid var(--border);
       border-radius: 18px;
-      color: #282832;
+      color: var(--text);
       padding: 0;
       box-shadow: 0 12px 44px #28213926;
     }
@@ -68,7 +69,7 @@ class PageEmoji extends LocalizedElement {
     small {
       display: block;
       margin: 10px 0 3px;
-      color: #757383;
+      color: var(--muted);
     }
     .grid {
       display: grid;
@@ -79,7 +80,7 @@ class PageEmoji extends LocalizedElement {
       padding: 4px 0;
     }
     [aria-pressed="true"] {
-      background: #edeafa;
+      background: var(--highlight);
     }
     form {
       margin-top: 16px;
@@ -88,7 +89,7 @@ class PageEmoji extends LocalizedElement {
       flex: 1;
       min-width: 0;
       border-radius: 7px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--border);
       padding: 8px;
       font: inherit;
     }

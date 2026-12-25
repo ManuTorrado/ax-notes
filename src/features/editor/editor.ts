@@ -88,7 +88,13 @@ export class Notes extends LocalizedElement {
     this.status = "failed";
     this.requestUpdate();
   }
+  private deletions: Row[][] = [];
   save(parent?: Page) {
+    // A later edit must never be overwritten by an older page snapshot.
+    this.deletions.length = 0;
+    this.persistPage(parent);
+  }
+  private persistPage(parent?: Page) {
     const revision = ++this.revision;
     this.status = "saving";
     this.requestUpdate();
@@ -122,6 +128,7 @@ export class Notes extends LocalizedElement {
     );
   }
   navigate(next: Page) {
+    this.deletions.length = 0;
     this.p = next;
     this.editing = undefined;
     this.menu = undefined;
@@ -169,12 +176,65 @@ export class Notes extends LocalizedElement {
     this.save();
   }
   removeBlock(b: Block) {
-    const rows = this.p.rows;
-    for (const r of rows) r.items = r.items.filter((x) => x !== b);
-    this.p.rows = rows.filter((r) => r.items.length || r.cols > 1);
-    if (!this.p.rows.length) this.p.rows.push(row());
+    this.deleteSelection(new Set([b.id]));
+  }
+  private deleteSelection(
+    ids: Set<string>,
+    column?: { row: Row; index: number },
+  ) {
+    this.deletions.push(structuredClone(this.p.rows));
+    if (this.deletions.length > 30) this.deletions.shift();
+    if (column) {
+      changeColumn(this.p.rows, column, "delete");
+    } else {
+      for (const r of this.p.rows)
+        r.items = r.items.filter((b) => !ids.has(b.id));
+      this.p.rows = this.p.rows.filter((r) => r.items.length || r.cols > 1);
+      if (!this.p.rows.length) this.p.rows.push(row());
+    }
+    this.finishDeletion();
+  }
+  private finishDeletion() {
     this.menu = undefined;
-    this.save();
+    this.editing = undefined;
+    this.clearSelection();
+    this.querySelector("main")?.focus({ preventScroll: true });
+    this.persistPage();
+  }
+  private selectionKey(e: KeyboardEvent) {
+    if (e.key === "Escape") this.clearSelection();
+    if (
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.altKey ||
+      e.shiftKey ||
+      e
+        .composedPath()
+        .some(
+          (el) =>
+            el instanceof HTMLElement &&
+            (el.matches("input,textarea,select,dialog") ||
+              el.isContentEditable),
+        )
+    )
+      return;
+    if (
+      e.key === "Delete" &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      (this.column || this.selected.size)
+    ) {
+      e.preventDefault();
+      this.deleteSelection(this.selected, this.column);
+    } else if (
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === "z" &&
+      this.deletions.length
+    ) {
+      e.preventDefault();
+      this.p.rows = this.deletions.pop()!;
+      this.finishDeletion();
+    }
   }
   move(b: Block, r: Row, col: number, before?: Block) {
     const group = this.selected.has(b.id)
@@ -271,6 +331,8 @@ export class Notes extends LocalizedElement {
   }
   columnAction(action: ColumnAction) {
     if (!this.column) return;
+    if (action === "delete")
+      return this.deleteSelection(this.selected, this.column);
     if (!changeColumn(this.p.rows, this.column, action)) this.clearSelection();
     this.save();
   }
@@ -292,6 +354,7 @@ export class Notes extends LocalizedElement {
       (e.ctrlKey || e.metaKey || (e.shiftKey && target.closest(".handle")))
     ) {
       e.preventDefault();
+      this.querySelector("main")?.focus({ preventScroll: true });
       this.column = undefined;
       const ids = Array.from(
         this.querySelectorAll<HTMLElement>(".block"),
@@ -504,15 +567,7 @@ export class Notes extends LocalizedElement {
           this.querySelector<HTMLElement>(".marquee")!.style.display = "none";
         }
       }}
-      @keydown=${(e: KeyboardEvent) => {
-        if (
-          e.key === "Delete" &&
-          this.column &&
-          !(e.target as Element).closest("textarea,input")
-        )
-          this.columnAction("delete");
-        if (e.key === "Escape") this.clearSelection();
-      }}
+      @keydown=${this.selectionKey}
       @click=${(e: MouseEvent) => {
         const t = e.target as HTMLElement;
         if (!t.closest("section,button,ax-column-tools")) this.menu = undefined;

@@ -6,12 +6,14 @@ import {
   type Language,
 } from "../../i18n";
 import "../plugins/plugin-manager";
+import "../themes/theme-manager";
 import { html, css } from "lit";
 import {
   Settings,
   X,
   PanelLeft,
   Database,
+  Palette,
   Puzzle,
   SlidersHorizontal,
 } from "lucide";
@@ -19,24 +21,24 @@ import { icon } from "../../components/icon";
 
 class SettingsDialog extends LocalizedElement {
   static properties = {
-    plugins: { state: true },
+    tab: { state: true },
     sidebar: { type: Boolean },
     storage: { type: String },
   };
-  declare plugins: boolean;
+  declare tab: "general" | "plugins" | "themes";
   private syncing = false;
   constructor() {
     super();
-    this.plugins = false;
+    this.tab = "general";
   }
   declare sidebar: boolean;
   declare storage: string;
   static styles = css`
     select {
       font: inherit;
-      background: white;
+      background: var(--background);
       color: inherit;
-      border: 1px solid #d9d6e5;
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 12px;
     }
@@ -49,12 +51,13 @@ class SettingsDialog extends LocalizedElement {
       place-items: center;
       background: transparent;
       border: 0;
-      color: #696976;
+      color: var(--muted);
       border-radius: 8px;
       cursor: pointer;
       padding: 8px;
     }
     nav {
+      flex-wrap: wrap;
       display: flex;
       gap: 6px;
       margin-bottom: 16px;
@@ -68,23 +71,25 @@ class SettingsDialog extends LocalizedElement {
     }
     button[aria-pressed="true"],
     button:hover {
-      background: #edeafa;
-      color: #654cca;
+      background: var(--highlight);
+      color: var(--accent);
     }
     dialog {
+      background: var(--background);
       padding: 0;
-      border: 1px solid #e7e6ed;
+      border: 1px solid var(--border);
       border-radius: 16px;
       width: 78vw;
       height: 74vh;
       box-sizing: border-box;
       overflow: auto;
-      color: #282832;
+      color: var(--text);
       box-shadow: 0 20px 70px #19163130;
       font: 14px system-ui;
     }
     @media (max-width: 800px) {
       dialog {
+        background: var(--background);
         width: 92vw;
         height: 86vh;
       }
@@ -114,7 +119,7 @@ class SettingsDialog extends LocalizedElement {
     p {
       padding: 24px 0;
       font-size: 16px;
-      border-top: 1px solid #eeedf3;
+      border-top: 1px solid var(--border);
     }
     label,
     input {
@@ -123,11 +128,11 @@ class SettingsDialog extends LocalizedElement {
     input {
       width: 18px;
       height: 18px;
-      accent-color: #6850cc;
+      accent-color: var(--accent);
     }
     svg,
     span {
-      color: #6850cc;
+      color: var(--accent);
     }
     button svg {
       color: inherit;
@@ -174,43 +179,51 @@ class SettingsDialog extends LocalizedElement {
           </h2>
           <nav ?inert=${this.syncing} aria-label=${msg("Settings sections")}>
             <button
-              aria-pressed=${!this.plugins}
-              @click=${() => (this.plugins = false)}
+              aria-pressed=${this.tab === "general"}
+              @click=${() => (this.tab = "general")}
             >
               ${icon(SlidersHorizontal)}${msg("General")}
             </button>
             <button
-              aria-pressed=${this.plugins}
-              @click=${() => (this.plugins = true)}
+              aria-pressed=${this.tab === "plugins"}
+              @click=${() => (this.tab = "plugins")}
             >
               ${icon(Puzzle)}${msg("Plugins")}
             </button>
+            <button
+              aria-pressed=${this.tab === "themes"}
+              @click=${() => (this.tab = "themes")}
+            >
+              ${icon(Palette)}${msg("Themes")}
+            </button>
           </nav>
           ${
-            this.plugins
+            this.tab === "plugins"
               ? html`<ax-plugin-manager
                   ?inert=${this.syncing}
                 ></ax-plugin-manager>`
-              : html`<label
-                    >${msg("Language")}
-                    <select
-                      .value=${language}
-                      @change=${(e: Event) => setLanguage((e.target as HTMLSelectElement).value as Language)}
-                    >
-                      <option value="en" lang="en">English</option>
-                      <option value="es" lang="es">Español</option>
-                    </select></label
-                  ><label
-                    >${icon(PanelLeft)}${msg("Show sidebar")}<input
-                      type="checkbox"
-                      .checked=${this.sidebar}
-                      @change=${(e: Event) => this.dispatchEvent(new CustomEvent("sidebar-change", { detail: (e.target as HTMLInputElement).checked }))}
-                  /></label>
-                  <p>
-                    ${icon(Database)}${msg("Storage")}<span
-                      >${this.storage}</span
-                    >
-                  </p>`
+              : this.tab === "themes"
+                ? html`<ax-theme-manager></ax-theme-manager>`
+                : html`<label
+                      >${msg("Language")}
+                      <select
+                        .value=${language}
+                        @change=${(e: Event) => setLanguage((e.target as HTMLSelectElement).value as Language)}
+                      >
+                        <option value="en" lang="en">English</option>
+                        <option value="es" lang="es">Español</option>
+                      </select></label
+                    ><label
+                      >${icon(PanelLeft)}${msg("Show sidebar")}<input
+                        type="checkbox"
+                        .checked=${this.sidebar}
+                        @change=${(e: Event) => this.dispatchEvent(new CustomEvent("sidebar-change", { detail: (e.target as HTMLInputElement).checked }))}
+                    /></label>
+                    <p>
+                      ${icon(Database)}${msg("Storage")}<span
+                        >${this.storage}</span
+                      >
+                    </p>`
           }
         </section>
       </dialog>`;

@@ -49,15 +49,15 @@ class FormatMenu extends LocalizedElement {
       padding: 8px 10px;
       border: none;
       background: none;
-      color: #696976;
+      color: var(--muted);
       font: inherit;
       cursor: pointer;
       width: 100%;
       border-radius: 7px;
     }
     button:hover {
-      background: #edeafa;
-      color: #654cca;
+      background: var(--highlight);
+      color: var(--accent);
     }
   `;
   render() {

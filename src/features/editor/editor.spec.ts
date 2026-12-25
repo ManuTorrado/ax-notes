@@ -59,3 +59,35 @@ test("navigate between lines and blocks after creating a Markdown heading", asyn
   await page.getByText("Navigation").click();
   await expect(page.locator(".k4 textarea")).toHaveValue("hello");
 });
+
+test("delete blocks and columns and undo consecutive deletions", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:5173");
+  const blocks = page.locator(".block");
+  const ids = () =>
+    blocks.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-id")));
+  await expect(blocks.first()).toBeVisible();
+  const original = await ids();
+  await page.locator("textarea").first().focus();
+  for (const index of [0, 2]) {
+    await blocks
+      .nth(index)
+      .locator(".handle")
+      .click({ modifiers: ["Control"] });
+  }
+  await expect(page.locator(".selected")).toHaveCount(2);
+  await page.keyboard.press("Delete");
+  expect(await ids()).toEqual(original.filter((_, i) => i !== 0 && i !== 2));
+  const cols = page.locator(".row").first().locator(".col");
+  await cols.first().locator(".pick").click();
+  await page.keyboard.press("Delete");
+  await expect(cols).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(cols).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  expect(await ids()).toEqual(original);
+  await page.reload();
+  await expect(blocks).toHaveCount(original.length);
+  expect(await ids()).toEqual(original);
+});
