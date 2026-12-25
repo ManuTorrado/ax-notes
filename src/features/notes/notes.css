@@ -5,12 +5,6 @@ aside {
   padding: 22px 13px;
   overflow: auto;
 }
-strong {
-  font-size: 18px;
-  padding: 0 10px;
-  letter-spacing: -0.6px;
-}
-strong svg,
 .active {
   color: var(--accent);
 }
@@ -20,7 +14,7 @@ small {
   letter-spacing: 1.4px;
   font-weight: 700;
   color: var(--muted);
-  margin: 42px 10px 10px;
+  margin: 0 10px 10px;
 }
 .title {
   font-size: 40px;
@@ -48,5 +42,24 @@ header .parent {
 @media (max-width: 900px) {
   aside {
     width: 165px;
+  }
+}
+.sidebar-search {
+  background: var(--background);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.sidebar-search kbd {
+  margin-left: auto;
+  font: 11px system-ui;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .sidebar-search kbd {
+    display: none;
   }
 }

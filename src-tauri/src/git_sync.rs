@@ -1,4 +1,4 @@
-use crate::database::Database;
+use crate::database::NotesService;
 use serde_json::Value;
 use std::{
     fs,
@@ -96,7 +96,7 @@ fn validate(pages: &[Value]) -> Result<()> {
                                     && b["text"].is_string()
                                     && b["done"].is_boolean()
                                     && b["col"].as_u64().is_some_and(|x| x < n)
-                                    && b["kind"].as_u64().is_some_and(|x| x <= 14)
+                                    && b["kind"].as_u64().is_some_and(|x| x <= 15)
                             })
                         })
                 })
@@ -109,7 +109,7 @@ fn validate(pages: &[Value]) -> Result<()> {
     }
 }
 
-fn sync(dir: &Path, remote: &str, db: &Database) -> Result<usize> {
+fn sync(dir: &Path, remote: &str, db: &NotesService) -> Result<usize> {
     let _guard = SYNC
         .try_lock()
         .map_err(|_| "Sync is already in progress.")?;
@@ -236,8 +236,8 @@ pub async fn sync_git(app: tauri::AppHandle, remote: String) -> Result<usize> {
             .app_data_dir()
             .map_err(|e| e.to_string())?
             .join("git-cache");
-        let db = app.state::<Database>();
-        if !db.git_enabled()? {
+        let db = app.state::<NotesService>();
+        if !db.plugin_enabled("git")? {
             return Err("Enable the Git plugin.".into());
         }
         sync(&dir, &remote, &db)
@@ -265,9 +265,9 @@ mod tests {
         fs::create_dir(&remote).unwrap();
         Repo(&remote).run(&["init", "--bare", "."], "").unwrap();
         let url = remote.to_str().unwrap();
-        let a = Database::open(&path.join("a.db")).unwrap();
-        let b = Database::open(&path.join("b.db")).unwrap();
-        assert!(!a.git_enabled().unwrap());
+        let a = NotesService::open(&path.join("a.db")).unwrap();
+        let b = NotesService::open(&path.join("b.db")).unwrap();
+        assert!(!a.plugin_enabled("git").unwrap());
         let ca = path.join("a");
         let cb = path.join("b");
         let mut page = json!({"title":"Note","id":"p","rows":[{"id":"r","cols":2,"items":[{"id":"b","text":"$$x$$","done":false,"kind":0,"col":1}]}]});

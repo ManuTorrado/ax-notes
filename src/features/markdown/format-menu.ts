@@ -19,6 +19,7 @@ import {
   Code,
   Minus,
   FileText,
+  PenTool,
 } from "lucide";
 import { icon } from "../../components/icon";
 const icons = [
@@ -37,6 +38,7 @@ const icons = [
   Code,
   Minus,
   FileText,
+  PenTool,
 ];
 class FormatMenu extends LocalizedElement {
   static properties = { query: { type: String } };

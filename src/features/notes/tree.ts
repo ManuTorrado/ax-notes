@@ -30,7 +30,9 @@ export function unlink(p: Page, id: string) {
     ...p,
     rows: p.rows.map((r) => ({
       ...r,
-      items: r.items.map((b) => (matches(b) ? block("", 0, b.col) : b)),
+      items: r.items.map((b) =>
+        matches(b) ? { ...block("", 0, b.col), frame: b.frame } : b,
+      ),
     })),
   };
 }

@@ -1,3 +1,10 @@
+import { codeToolbar, codePreview } from "../markdown/code";
+import { addCard, placeBlocks, renderBoard } from "../board/board";
+import "../canvas/canvas";
+import "../notes/note-search";
+import type { NoteSearch } from "../notes/note-search";
+import "../latex/symbols";
+import { editorPlugins } from "../plugins/editor-plugins";
 import { LocalizedElement, msg } from "../../i18n";
 import "../settings/settings";
 import "../columns/column-tools";
@@ -19,7 +26,7 @@ import { initPlugins, type PluginCommand } from "../plugins/api";
 import { applyTemplate } from "./input";
 import { openNotes, persist, storage, guardClose } from "../../os/notes";
 import { selectRectangle } from "./selection";
-import { html } from "lit";
+import { html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { renderFormula } from "../latex/formula";
 import { icon } from "../../components/icon";
@@ -27,18 +34,25 @@ import {
   block,
   row,
   page,
+  CANVAS,
+  highlights,
   type Page,
+  type CanvasAction,
   type Block,
   type Row,
 } from "../notes/model";
 import { onInput, onKey } from "./input";
 import { changeColumn, type ColumnAction } from "../columns/actions";
 import {
-  Layers,
+  LayoutDashboard,
+  Grid2X2,
+  StretchHorizontal,
   PanelLeft,
+  Search,
   Plus,
   FileText,
   GripVertical,
+  Ban,
   Trash2,
   Columns2,
   ChevronRight,
@@ -55,6 +69,7 @@ export class Notes extends LocalizedElement {
   p!: Page;
   side = true;
   menu?: string;
+  menuFromHandle = false;
   drag?: Block;
   editing?: Block;
   status: "loading" | "saved" | "saving" | "failed" | "unavailable" = "loading";
@@ -73,6 +88,7 @@ export class Notes extends LocalizedElement {
       [this.pages] = await Promise.all([openNotes(), initPlugins()]);
       await guardClose((err) => this.failed(err));
       this.p = this.pages[0];
+      if (this.p.board) placeBlocks(this.p);
       this.status = "saved";
     } catch (err) {
       console.error(err);
@@ -95,6 +111,7 @@ export class Notes extends LocalizedElement {
     this.persistPage(parent);
   }
   private persistPage(parent?: Page) {
+    if (this.p.board) placeBlocks(this.p);
     const revision = ++this.revision;
     this.status = "saving";
     this.requestUpdate();
@@ -130,6 +147,8 @@ export class Notes extends LocalizedElement {
   navigate(next: Page) {
     this.deletions.length = 0;
     this.p = next;
+    if (next.board) placeBlocks(next);
+    this.querySelector(".board")?.scrollTo(0, 0);
     this.editing = undefined;
     this.menu = undefined;
     this.clearSelection();
@@ -139,9 +158,9 @@ export class Notes extends LocalizedElement {
     );
     this.querySelector(".workspace")?.scrollTo(0, 0);
   }
-  async createPage(link?: Block) {
+  async createPage(link?: Block, board = false) {
     const parent = this.p;
-    const child = page(
+    const child: Page = page(
       link && link.kind !== PAGE_LINK && !link.text.startsWith("/")
         ? link.text
         : "",
@@ -151,6 +170,7 @@ export class Notes extends LocalizedElement {
       link.text = child.id;
       link.done = false;
     }
+    if (board) child.board = { grid: true };
     this.pages.push(child);
     this.navigate(child);
     this.save(link ? parent : undefined);
@@ -165,6 +185,8 @@ export class Notes extends LocalizedElement {
     const el = this.querySelector<HTMLTextAreaElement>("#b" + b.id);
     if (b.kind === PAGE_LINK)
       this.querySelector<HTMLButtonElement>("#link" + b.id)?.focus();
+    if (b.kind === CANVAS)
+      this.querySelector<HTMLElement>("#canvas" + b.id)?.focus();
     el?.focus();
     el?.setSelectionRange(position, position);
     el?.scrollIntoView({ block: "nearest" });
@@ -190,7 +212,7 @@ export class Notes extends LocalizedElement {
       for (const r of this.p.rows)
         r.items = r.items.filter((b) => !ids.has(b.id));
       this.p.rows = this.p.rows.filter((r) => r.items.length || r.cols > 1);
-      if (!this.p.rows.length) this.p.rows.push(row());
+      if (!this.p.board && !this.p.rows.length) this.p.rows.push(row());
     }
     this.finishDeletion();
   }
@@ -218,14 +240,17 @@ export class Notes extends LocalizedElement {
         )
     )
       return;
-    if (
-      e.key === "Delete" &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      (this.column || this.selected.size)
-    ) {
-      e.preventDefault();
-      this.deleteSelection(this.selected, this.column);
+    if (e.key === "Delete" && !e.ctrlKey && !e.metaKey) {
+      const target = e.target as HTMLElement;
+      if (this.p.board && target.matches(".card, .move-card, .resize-card, .handle")) {
+        const block = target.closest(".card")?.querySelector<HTMLElement>(".block");
+        if (!block?.dataset.id) return;
+        e.preventDefault();
+        this.deleteSelection(new Set([block.dataset.id]));
+      } else if (this.column || this.selected.size) {
+        e.preventDefault();
+        this.deleteSelection(this.selected, this.column);
+      }
     } else if (
       (e.ctrlKey || e.metaKey) &&
       e.key.toLowerCase() === "z" &&
@@ -268,11 +293,20 @@ export class Notes extends LocalizedElement {
     this.focusBlock(b);
   }
   command(b: Block, i: number) {
+    if (i === CANVAS && b.text && !b.text.startsWith("/")) {
+      const r = this.p.rows.find((row) => row.items.includes(b))!;
+      const drawing = block("", CANVAS, b.col);
+      r.items.splice(r.items.indexOf(b) + 1, 0, drawing);
+      void this.focusBlock(drawing);
+      return;
+    }
     if (i === PAGE_LINK) {
       void this.createPage(b);
       return;
     }
     if (b.kind === PAGE_LINK) b.text = "";
+    if (i === CANVAS && b.frame)
+      b.frame.height = Math.max(b.frame.height, 120 + Math.ceil(b.frame.width * 0.6 / 20) * 20);
     b.kind = i;
     if (b.text.startsWith("/")) b.text = "";
     this.focusBlock(b);
@@ -281,8 +315,9 @@ export class Notes extends LocalizedElement {
   field(b: Block, r: Row) {
     return html`<textarea
       rows="1"
+      spellcheck=${b.kind === 12 ? "false" : nothing}
       id="b${b.id}"
-      placeholder="${b.kind === 3 ? msg("Write LaTeX") : msg("Type or use / for commands")}"
+      placeholder=${b.kind === 3 ? msg("Write LaTeX") : nothing}
       .value=${b.text}
       @input=${(e: InputEvent) => onInput(this, b, e)}
       @keydown=${(e: KeyboardEvent) => onKey(this, b, r, e)}
@@ -345,7 +380,7 @@ export class Notes extends LocalizedElement {
   selectStart(e: PointerEvent) {
     if (e.button !== 0 || e.pointerType !== "mouse") return;
     const target = e.target as HTMLElement;
-    if (target.closest(".column-tools")) return;
+    if (target.closest(".column-tools,.board")) return;
     this.emptyButton = target.closest<HTMLButtonElement>(".empty") ?? undefined;
     const id = target.closest<HTMLElement>(".block")?.dataset.id;
     if (
@@ -378,7 +413,7 @@ export class Notes extends LocalizedElement {
     if (
       !target.closest(".workspace") ||
       target.closest(
-        "header,ax-page-emoji,ax-format-menu,button:not(.empty),ax-markdown,hr,textarea,input,.math,section",
+        "header,select,ax-canvas,ax-page-emoji,ax-format-menu,button:not(.empty),ax-markdown,hr,textarea,input,.math,section",
       )
     )
       return;
@@ -399,11 +434,37 @@ export class Notes extends LocalizedElement {
     this.anchor = this.selected.values().next().value;
     this.requestUpdate();
   }
+  private colorPicker(b: Block) {
+    const colors = Object.keys(highlights) as (keyof typeof highlights)[];
+    const paint = (color?: Block["highlight"]) => {
+      if (color) b.highlight = color;
+      else delete b.highlight;
+      this.menu = undefined;
+      this.save();
+    };
+    return html`<div class="block-colors" role="group" aria-label=${msg("Block color")}>
+      <div>${msg("Block color")}</div>
+      <button title=${msg("Remove color")} @click=${() => paint()}>
+        ${icon(Ban, 15)}
+      </button>
+      ${colors.map((color) => html`
+        <button
+          title=${msg(color)}
+          style="background-color:${highlights[color]}"
+          aria-pressed=${b.highlight === color}
+          @click=${() => paint(color)}
+        >${b.highlight === color ? icon(Check, 15) : nothing}</button>
+      `)}
+    </div>`;
+  }
   item(b: Block, r: Row) {
     const all = this.p.rows.flatMap((a) =>
       a.items.toSorted((x, y) => x.col - y.col),
     );
     const index = all.indexOf(b);
+    const color = !this.p.board && b.highlight && Object.hasOwn(highlights, b.highlight)
+      ? highlights[b.highlight]
+      : undefined;
     const child =
       b.kind === PAGE_LINK
         ? this.pages.find((p) => p.id === b.text)
@@ -421,6 +482,8 @@ export class Notes extends LocalizedElement {
     };
     return html`<div
       data-id=${b.id}
+      ?data-colored=${!!color}
+      style=${color ? `--block-color:${color}` : nothing}
       class="block ${this.selected.has(b.id) ? "selected" : ""} k${b.kind} ${b.done && b.kind === 2 ? "done" : ""}"
       @dragover=${(e: DragEvent) => {
         e.preventDefault();
@@ -438,7 +501,7 @@ export class Notes extends LocalizedElement {
       <button
         class="handle"
         title=${msg("Move or edit block")}
-        draggable="true"
+        draggable=${this.p.board ? "false" : "true"}
         @dragstart=${(e: DragEvent) => {
           this.drag = b;
           e.dataTransfer?.setData("text/plain", b.id);
@@ -447,7 +510,8 @@ export class Notes extends LocalizedElement {
         @click=${(e: MouseEvent) => {
           if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
             this.clearSelection();
-            this.toggle(b.id);
+            this.menu = this.menuFromHandle && this.menu === b.id ? undefined : b.id;
+            this.menuFromHandle = true;
           }
         }}
       >
@@ -466,55 +530,77 @@ export class Notes extends LocalizedElement {
           : ""
       }
       ${
-        b.kind === PAGE_LINK
-          ? html`<button
-              id="link${b.id}"
-              class="page-link"
-              @keydown=${(e: KeyboardEvent) => {
-                if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-                e.preventDefault();
-                const next = all[index + (e.key === "ArrowUp" ? -1 : 1)];
-                if (next) this.focusBlock(next);
+        b.kind === CANVAS
+          ? html`<ax-canvas
+              id="canvas${b.id}"
+              tabindex="0"
+              .strokes=${b.strokes}
+              @drawing-change=${(e: CustomEvent<CanvasAction[]>) => {
+                b.strokes = e.detail;
+                this.save();
               }}
-              @click=${() => (child ? this.navigate(child) : this.command(b, 0))}
-            >
-              ${child?.emoji || icon(FileText, 19)}<span
-                >${child ? child.title || msg("Untitled") : msg("Deleted page")}</span
+              @continue=${() => this.add(r, b.col, b)}
+            ></ax-canvas>`
+          : b.kind === PAGE_LINK
+            ? html`<button
+                id="link${b.id}"
+                class="page-link"
+                @keydown=${(e: KeyboardEvent) => {
+                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  e.preventDefault();
+                  const next = all[index + (e.key === "ArrowUp" ? -1 : 1)];
+                  if (next) this.focusBlock(next);
+                }}
+                @click=${() => (child ? this.navigate(child) : this.command(b, 0))}
               >
-            </button>`
-          : b.kind === 3
-            ? html`<div
-                class="math"
-                @click=${() => this.editing !== b && this.focusBlock(b)}
-              >
-                ${renderFormula(b.text)}${this.editing === b ? this.field(b, r) : ""}
-              </div>`
-            : html`<div class="content">
-                ${this.field(b, r)}${
-                  b.kind === 13
-                    ? html`<hr @click=${() => this.focusBlock(b)} />`
-                    : b.kind !== 12 && /[$*_~\x60\[<>|\n#\\!]/.test(b.text)
-                      ? html`<ax-markdown
-                          .source=${b.text}
-                          .inline=${b.kind !== 0}
-                          @click=${(e: MouseEvent) => {
-                            e.preventDefault();
-                            this.focusBlock(b);
-                          }}
-                        ></ax-markdown>`
-                      : ""
-                }
-              </div>`
+                ${child?.emoji || icon(FileText, 19)}<span
+                  >${child ? child.title || msg("Untitled") : msg("Deleted page")}</span
+                >
+              </button>`
+            : b.kind === 3
+              ? html`<div
+                  class="math"
+                  @click=${() => this.editing !== b && this.focusBlock(b)}
+                >
+                  ${renderFormula(b.text)}${this.editing === b ? this.field(b, r) : ""}
+                </div>`
+              : html`<div class="content">
+                  ${b.kind === 12 ? codeToolbar(b.codeLanguage ?? "", (id) => {
+                    b.codeLanguage = id;
+                    this.save();
+                  }) : nothing}
+                  ${this.field(b, r)}
+                  ${b.kind === 12 ? codePreview(b.text, b.codeLanguage ?? "") : nothing}
+                  ${
+                    b.kind === 13
+                      ? html`<hr @click=${() => this.focusBlock(b)} />`
+                      : b.kind !== 12 && /[$*_~\x60\[<>|\n#\\!]/.test(b.text)
+                        ? html`<ax-markdown
+                            .source=${b.text}
+                            .inline=${b.kind !== 0}
+                            @click=${(e: MouseEvent) => {
+                              e.preventDefault();
+                              this.focusBlock(b);
+                            }}
+                          ></ax-markdown>`
+                        : ""
+                  }
+                </div>`
       }
       ${
         this.menu === b.id
           ? html`<section @mousedown=${(e: Event) => e.preventDefault()}>
-              <ax-format-menu
-                .query=${b.text}
-                @template=${(e: CustomEvent<PluginCommand>) => applyTemplate(this, b, e.detail)}
-                @format=${(e: CustomEvent<number>) => this.command(b, e.detail)}
-              ></ax-format-menu>
-              <button
+              ${this.p.board || !this.menuFromHandle ? nothing : this.colorPicker(b)}
+              ${
+                b.kind === CANVAS
+                  ? nothing
+                  : html`<ax-format-menu
+                      .query=${b.text}
+                      @template=${(e: CustomEvent<PluginCommand>) => applyTemplate(this, b, e.detail)}
+                      @format=${(e: CustomEvent<number>) => this.command(b, e.detail)}
+                    ></ax-format-menu>`
+              }
+              ${this.p.board ? nothing : html`<button
                 @click=${() => {
                   const a = row(2);
                   this.p.rows.splice(this.p.rows.indexOf(r) + 1, 0, a);
@@ -532,7 +618,7 @@ export class Notes extends LocalizedElement {
                 @click=${() => shift(1)}
               >
                 ${icon(ArrowDown)}${msg("Move down")}
-              </button>
+              </button>`}
               <button @click=${() => this.removeBlock(b)}>
                 ${icon(Trash2)}${msg("Delete")}
               </button>
@@ -579,7 +665,14 @@ export class Notes extends LocalizedElement {
       ${
         this.side
           ? html`<aside>
-              <strong>${icon(Layers, 23)} Ax Notes</strong>
+              <button
+                class="sidebar-search"
+                aria-haspopup="dialog"
+                @click=${() => this.querySelector<NoteSearch>("ax-note-search")?.open()}
+              >
+                ${icon(Search, 16)}<span>${msg("Search notes")}</span>
+                <kbd aria-hidden="true">Ctrl P</kbd>
+              </button>
               <small>${msg("PAGES")}</small>
               <ax-page-tree
                 .tree=${tree}
@@ -589,6 +682,9 @@ export class Notes extends LocalizedElement {
               ></ax-page-tree>
               <button @click=${() => this.createPage()}>
                 ${icon(Plus)}${msg("New page")}
+              </button>
+              <button @click=${() => this.createPage(undefined, true)}>
+                ${icon(LayoutDashboard)}${msg("New board")}
               </button>
               <ax-page-menu></ax-page-menu>
             </aside>`
@@ -610,11 +706,31 @@ export class Notes extends LocalizedElement {
           ><label
             >${icon(CloudCheck)}${this.statusText}${this.status === "failed" ? html`<button @click=${() => this.save()}>${msg("Retry")}</button>` : ""}</label
           >
+          ${this.p.board ? html`
+            <button title=${msg("Double-click to add a block")} @click=${() => addCard(this)}>${icon(Plus)}${msg("Add block")}</button>
+            <button aria-pressed=${this.p.board.grid} class=${this.p.board.grid ? "active" : ""}
+              @click=${() => { this.p.board!.grid = !this.p.board!.grid; this.save(); }}>
+              ${icon(Grid2X2)}${msg("Snap to grid")}
+            </button>` : html`<button
+            title=${msg("Full width")}
+            aria-label=${msg("Full width")}
+            aria-pressed=${!!this.p.fullWidth}
+            class=${this.p.fullWidth ? "active" : ""}
+            @click=${() => {
+              this.p.fullWidth = !this.p.fullWidth;
+              this.save();
+            }}
+          >
+            ${icon(StretchHorizontal)}
+          </button>`}
+          <ax-symbols></ax-symbols>
           <ax-settings
+            @plugins-changed=${()=>this.requestUpdate()}
             @notes-synced=${(e: CustomEvent<Page[]>) => {
               this.pages = e.detail;
               this.p =
                 this.pages.find((p) => p.id === this.p.id) ?? this.pages[0];
+              if (this.p.board) placeBlocks(this.p);
               this.editing = undefined;
               this.menu = undefined;
               this.clearSelection();
@@ -627,7 +743,7 @@ export class Notes extends LocalizedElement {
             }}
           ></ax-settings>
         </header>
-        <article>
+        <article class=${this.p.board ? "board-page" : this.p.fullWidth ? "full-width" : ""}>
           <ax-page-emoji
             .emoji=${this.p.emoji || ""}
             @emoji-change=${(e: CustomEvent<string>) => {
@@ -651,7 +767,7 @@ export class Notes extends LocalizedElement {
               this.save();
             }}
           />
-          ${repeat(
+          ${this.p.board ? renderBoard(this) : html`${repeat(
             this.p.rows,
             (r) => r.id,
             (r) =>
@@ -706,7 +822,7 @@ export class Notes extends LocalizedElement {
             }}
           >
             ${icon(Plus)}${msg("New row")}
-          </button>
+          </button>`}
         </article>
       </div>
       ${
@@ -719,7 +835,15 @@ export class Notes extends LocalizedElement {
           : ""
       }
       <div class="marquee"></div>
-    </main>`;
+    </main>
+    <ax-note-search
+      .pages=${this.pages}
+      @navigate=${(e: CustomEvent<Page>) => this.navigate(e.detail)}
+    ></ax-note-search>
+    ${editorPlugins(this.p, (text) => {
+      this.p.rows.push(row(1, block(text)));
+      this.save();
+    })}`;
   }
 }
 customElements.define("ax-notes", Notes);

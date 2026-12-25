@@ -1,0 +1,96 @@
+article.board-page {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: calc(100% - 57px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+}
+.board-page ax-page-emoji {
+  margin-left: 20px;
+}
+.board-page .title {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+  margin: 12px 0;
+  padding: 0 14px;
+}
+.board {
+  grid-column: 1/-1;
+  height: 100%;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.board-space {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+.board-space.grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: var(--step) var(--step);
+}
+.card {
+  position: absolute;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #2222330c;
+  padding: 32px 12px 14px;
+}
+.card:focus-within,
+.card:has(section) {
+  border-color: var(--accent);
+  z-index: 2;
+}
+.card .block {
+  height: 100%;
+  padding: 0;
+}
+.card .block > .handle {
+  top: -30px;
+  left: -8px;
+  opacity: 1;
+  cursor: pointer;
+}
+.card .block > section {
+  top: 0;
+  left: 0;
+}
+.card .block > .content,
+.card .block > .math,
+.card ax-canvas {
+  max-height: 100%;
+  overflow: auto;
+  margin: 0;
+}
+.move-card,
+.resize-card {
+  position: absolute;
+  touch-action: none;
+  user-select: none;
+  justify-content: center;
+  padding: 0;
+}
+.move-card {
+  top: 2px;
+  left: 32px;
+  right: 6px;
+  height: 26px;
+  cursor: grab;
+}
+.move-card:active {
+  cursor: grabbing;
+}
+.resize-card {
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+}

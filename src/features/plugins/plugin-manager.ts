@@ -1,6 +1,6 @@
 import { LocalizedElement, msg } from "../../i18n";
 import "../git/git-settings";
-import { gitPlugin } from "./api";
+import { agentsPlugin, gitPlugin } from "./api";
 import { html, css } from "lit";
 import { Puzzle, Plus } from "lucide";
 import { icon } from "../../components/icon";
@@ -79,6 +79,7 @@ class PluginManager extends LocalizedElement {
     this.requestUpdate();
     try {
       await action();
+      this.dispatchEvent(new Event("plugins-changed", {bubbles:true, composed:true}));
       this.removing = "";
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
@@ -138,12 +139,16 @@ class PluginManager extends LocalizedElement {
             </article>`
           : ""
       }
+      ${!loadError && !list.some(p=>p.id===agentsPlugin.id) ? html`<article>
+        <div><strong>Agents</strong><p>${msg("Ask Codex or Claude from the desktop editor.")}</p></div>
+        <button ?disabled=${this.busy} @click=${()=>this.run(()=>plugins.install(agentsPlugin))}>${msg("Install Agents")}</button>
+      </article>` : ""}
       ${list.map(
         (p) =>
           html`<article>
               <div>
                 <strong>${p.name}</strong> <small>v${p.version}</small>
-                <p>${p.commands.map((c) => "/" + c.name).join(" · ")}</p>
+                <p>${p.native==="agents" ? msg("Ask Codex or Claude from the desktop editor.") : p.commands.map((c) => "/" + c.name).join(" · ")}</p>
               </div>
               <label
                 ><input

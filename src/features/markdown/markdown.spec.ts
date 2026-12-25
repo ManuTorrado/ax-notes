@@ -54,3 +54,54 @@ test("render code and tables and use the formatting menu", async ({ page }) => {
   await page.getByRole("button", { name: "Heading 3" }).click();
   await expect(page.locator(".k5 textarea")).toBeFocused();
 });
+
+test("choose and persist code syntax without changing source", async ({
+  page,
+}) => {
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  await page.locator(".title").fill("Snippets");
+  const input = page.locator("textarea").first();
+  await input.fill("/codigo");
+  await input.press("Enter");
+  const language = page.getByLabel("Code language");
+  await expect(language).toHaveValue("");
+  await language.selectOption("python");
+  await input.fill("def greet():");
+  await input.press("Shift+Enter");
+  await page.keyboard.insertText('    return "<img src=x>"');
+  const text = 'def greet():\n    return "<img src=x>"';
+  const preview = page.locator(".k12 pre");
+  await expect(preview.locator(".hljs-keyword").first()).toBeVisible();
+  await expect(preview).toHaveJSProperty("textContent", text);
+  await expect(preview.locator("img")).toHaveCount(0);
+  await page.reload();
+  await page.locator("aside").getByText("Snippets").click();
+  await expect(language).toHaveValue("python");
+  await expect(input).toHaveValue(text);
+  await language.selectOption("");
+  await expect(preview).toHaveCount(0);
+  await expect(input).toHaveValue(text);
+});
+
+test("recognize Markdown code fences when typed or pasted", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("http://localhost:5173");
+  await page.getByText("New board").click();
+  const input = page.locator("textarea").first();
+  await input.fill("```ts");
+  await input.press("Enter");
+  await expect(page.getByLabel("Code language")).toHaveValue("typescript");
+  await input.fill("const value = 5;");
+  await expect(page.locator(".hljs-keyword")).toHaveText("const");
+  await input.press("Enter");
+  await page.evaluate(() =>
+    navigator.clipboard.writeText("```py\nprint(42)\n```"),
+  );
+  await page.keyboard.press("Control+v");
+  await expect(page.getByLabel("Code language").last()).toHaveValue("python");
+  await expect(page.locator("textarea").last()).toHaveValue("print(42)");
+});
