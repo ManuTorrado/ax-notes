@@ -8,7 +8,21 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        name: Calculate release version
+        run: |
+          base=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          IFS=. read -r major minor patch <<< "$base"
+          echo "number=$major.$minor.$((patch + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -40,8 +54,10 @@ jobs:
         run: npm run tauri -- icon src-tauri/icons/logo.svg
       - name: Build installer
         shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.number }}
         run: |
-          echo '{"bundle":{"icon":["icons/icon.png","icons/icon.ico","icons/icon.icns"]}}' > src-tauri/ci.json
+          printf '{"version":"%s","bundle":{"icon":["icons/icon.png","icons/icon.ico","icons/icon.icns"]}}' "$VERSION" > src-tauri/ci.json
           npm run tauri -- build --config src-tauri/ci.json --bundles ${{ matrix.bundle }}
       - uses: actions/upload-artifact@v4
         with:
@@ -51,7 +67,7 @@ jobs:
           overwrite: true
 
   release:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -64,7 +80,7 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: main-${{ github.run_number }}.${{ github.run_attempt }}
+          TAG: v${{ needs.version.outputs.number }}
         run: |
           gh release create "$TAG" installers/* \
             --repo "$GITHUB_REPOSITORY" \
