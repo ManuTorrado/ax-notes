@@ -1,7 +1,6 @@
 main,
 header,
 button,
-strong,
 label,
 .block {
   display: flex;
@@ -45,6 +44,9 @@ article {
   max-width: 780px;
   margin: 54px auto 220px;
 }
+article.full-width {
+  max-width: none;
+}
 textarea,
 .title {
   width: 100%;
@@ -74,6 +76,13 @@ textarea,
   left: -25px;
   top: 4px;
   cursor: grab;
+}
+@media (hover: hover) {
+  .row:not(:hover) > .layout:not(:focus-visible),
+  .col:not(:hover) > .pick:not(:focus-visible),
+  .block:not(:hover) > .handle:not(:focus-visible) {
+    opacity: 0;
+  }
 }
 .add {
   height: 19px;
@@ -139,7 +148,7 @@ main:focus {
   letter-spacing: inherit;
   text-decoration: inherit;
 }
-.content textarea:focus ~ * {
+.content textarea:focus ~ :is(ax-markdown, hr) {
   display: none;
 }
 section:not(.layouts) {
@@ -151,4 +160,46 @@ section:not(.layouts) {
   article {
     width: calc(100% - 90px);
   }
+}
+.col .block[data-colored] {
+  background: color-mix(in srgb, var(--block-color) 30%, var(--background));
+  border-radius: 6px;
+}
+.col .block[data-colored] > .math,
+.col .block.k12[data-colored] > .content {
+  background: transparent;
+}
+.col .block:has(.block-colors) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.block-colors {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  padding: 4px 3px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.block-colors > div {
+  grid-column: 1 / -1;
+  margin-bottom: 3px;
+}
+.block-colors button {
+  justify-content: center;
+  padding: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+.block-colors button[aria-pressed] {
+  color: #20212b;
+}
+.block-colors button:hover,
+.block-colors button[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
 }

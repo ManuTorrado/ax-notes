@@ -35,6 +35,7 @@ export async function mockDesktop(page: import("@playwright/test").Page) {
           sessionStorage.setItem("plugins", JSON.stringify(args.plugins));
           return;
         }
+        if (cmd === "ask_agent") return args.agent + " received " + args.prompt;
         if (cmd === "sync_git") {
           if (args.remote !== "/tmp/test.git") throw Error("Wrong destination");
           const docs = JSON.parse(sessionStorage.getItem("db")!);

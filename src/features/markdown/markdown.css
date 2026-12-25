@@ -74,3 +74,65 @@ hr {
   border: none;
   border-top: 2px solid var(--border);
 }
+.k12 .content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.code-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font: 12px system-ui;
+}
+.code-tools select {
+  max-width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  border-radius: 6px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--background);
+}
+.k12 .content textarea,
+.k12 .content pre {
+  grid-area: 2 / 1;
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.k12 .content textarea:has(~ pre) {
+  color: transparent;
+  caret-color: var(--text);
+}
+.k12 .content pre {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+.k12 pre span {
+  white-space: inherit;
+  overflow: visible;
+}
+.k12 :is(.hljs-keyword, .hljs-meta, .hljs-tag, .hljs-selector-tag) {
+  color: light-dark(#8430a4, #d8a6ff);
+}
+.k12 :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: light-dark(#096747, #80dbad);
+}
+.k12 :is(.hljs-title, .hljs-built_in, .hljs-name, .hljs-attr) {
+  color: light-dark(#194da1, #8dcaff);
+}
+.k12 :is(.hljs-number, .hljs-literal, .hljs-type, .hljs-deletion) {
+  color: light-dark(#994113, #ffad80);
+}
+.k12 .hljs-comment {
+  color: var(--muted);
+}

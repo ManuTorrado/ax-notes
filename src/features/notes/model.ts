@@ -6,10 +6,32 @@ const block = (text = "", kind = 0, col = 0) => ({
   id: crypto.randomUUID(),
   done: false,
 });
-type Block = ReturnType<typeof block>;
+export const CANVAS = 15;
+export type Point = [number, number, number];
+export type Stroke = { ink: string; points: Point[] };
+export type Frame = { x: number; y: number; width: number; height: number };
+export type CanvasImage = Frame & { id: string; src: string };
+export type CanvasAction =
+  | Stroke
+  | { image: CanvasImage }
+  | { move: Pick<CanvasImage, "id" | "x" | "y"> };
+export const highlights = {
+  Yellow: "#facc15",
+  Orange: "#fb923c",
+  Pink: "#f472b6",
+  Purple: "#a78bfa",
+  Blue: "#60a5fa",
+  Green: "#4ade80",
+};
+type Block = ReturnType<typeof block> & {
+  strokes?: CanvasAction[];
+  frame?: Frame;
+  codeLanguage?: string;
+  highlight?: keyof typeof highlights;
+};
 const row = (cols = 1, ...items: Block[]) => ({
   cols,
-  items: items.length ? items : [block()],
+  items: items.length ? items : [block() as Block],
   id: crypto.randomUUID(),
 });
 type Row = ReturnType<typeof row>;
@@ -50,4 +72,7 @@ const initial = [
 ];
 
 export { block, row, page, initial, type Row, type Block };
-export type Page = ReturnType<typeof page>;
+export type Page = ReturnType<typeof page> & {
+  fullWidth?: boolean;
+  board?: { grid: boolean };
+};

@@ -1,3 +1,4 @@
+import { languageId } from "../markdown/code";
 import { plugins, type PluginCommand } from "../plugins/api";
 import { fenceKind, formats, matches, shortcut } from "../markdown/commands";
 import { atEdge } from "./navigation";
@@ -7,6 +8,7 @@ type Editor = Pick<
   Notes,
   | "p"
   | "menu"
+  | "menuFromHandle"
   | "editing"
   | "focusBlock"
   | "save"
@@ -18,6 +20,16 @@ type Editor = Pick<
 export function onInput(editor: Editor, b: Block, e: InputEvent) {
   const field = e.target as HTMLTextAreaElement;
   b.text = field.value;
+  if (b.kind === 0 && e.inputType === "insertFromPaste") {
+    const fenced = /^(```|~~~)([\w+#.-]*)[ \t]*\n([\s\S]*?)\n\1[ \t]*\n?$/.exec(
+      b.text,
+    );
+    if (fenced) {
+      b.kind = 12;
+      b.codeLanguage = languageId(fenced[2]);
+      field.value = b.text = fenced[3];
+    }
+  }
   if (b.kind === 13 && b.text) b.kind = 0;
   const prefix = (e as InputEvent).isComposing ? 0 : shortcut(b);
   if (prefix) {
@@ -27,6 +39,7 @@ export function onInput(editor: Editor, b: Block, e: InputEvent) {
     field.setSelectionRange(cursor, cursor);
     if (b.kind === 13 && b.text) b.kind = 0;
   }
+  editor.menuFromHandle = false;
   editor.menu =
     b.kind !== 12 && b.kind !== 3 && b.text.startsWith("/") ? b.id : undefined;
   editor.save();
@@ -83,6 +96,7 @@ export function onKey(editor: Editor, b: Block, r: Row, e: KeyboardEvent) {
     if (b.kind === 0) {
       const kind = fenceKind(b.text);
       if (kind !== undefined) {
+        if (kind === 12) b.codeLanguage = languageId(b.text.slice(3));
         b.kind = kind;
         b.text = "";
         if (kind !== 13) {

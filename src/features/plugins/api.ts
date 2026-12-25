@@ -1,3 +1,5 @@
+import agentsManifest from "../../../plugins/agents.json";
+export const agentsPlugin = agentsManifest;
 import { msg } from "../../i18n";
 import gitManifest from "../../../plugins/git.json";
 export const gitPlugin = gitManifest;
@@ -9,7 +11,7 @@ export interface PluginCommand {
 }
 export interface PluginManifest {
   apiVersion: 1;
-  native?: "git";
+  native?: "git" | "agents";
   id: string;
   name: string;
   version: string;
@@ -38,11 +40,17 @@ function parse(
 ): PluginManifest {
   const p = value as Partial<PluginManifest> | null;
   if (p?.native !== undefined) {
-    if (p.apiVersion !== 1 || p.native !== "git" || p.id !== gitManifest.id)
+    const manifest =
+      p.native === "git"
+        ? gitManifest
+        : p.native === "agents"
+          ? agentsManifest
+          : undefined;
+    if (p.apiVersion !== 1 || !manifest || p.id !== manifest.id)
       throw Error(msg("Unknown native plugin."));
-    if (installed.some((x) => x.native === "git" || x.id === gitManifest.id))
-      throw Error(msg("Git is already installed."));
-    return { ...gitManifest, native: "git", apiVersion: 1, commands: [] };
+    if (installed.some((x) => x.id === manifest.id))
+      throw Error(msg("A plugin with this identifier already exists."));
+    return { ...manifest, native: p.native, apiVersion: 1, commands: [] };
   }
   if (
     p?.apiVersion !== 1 ||
@@ -109,6 +117,9 @@ async function commit(next: InstalledPlugin[]) {
   } finally {
     saving = false;
   }
+}
+export function isEnabled(native: NonNullable<PluginManifest["native"]>) {
+  return installed.some((p) => p.native === native && p.enabled);
 }
 export const plugins: PluginAPI = {
   list: () => structuredClone(installed),

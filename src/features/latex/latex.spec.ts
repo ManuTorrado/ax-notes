@@ -17,3 +17,49 @@ test("render inline LaTeX and standalone equations", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator(".math textarea")).toBeFocused();
 });
+
+test("find and insert symbols in text and equations", async ({ page }) => {
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  const input = page.locator("textarea").first();
+  const open = page.getByRole("button", { name: "LaTeX symbols" });
+  const search = page.getByRole("searchbox");
+  await input.fill("Area ");
+  await input.press("End");
+  await open.click();
+  await search.fill("raiz");
+  await search.press("Enter");
+  await page.keyboard.type("x");
+  await expect(input).toHaveValue("Area $$\\sqrt{x}$$");
+  await input.fill("$$");
+  await input.press("Enter");
+  await expect(page.locator(".math textarea")).toBeFocused();
+  await open.click();
+  await search.fill("xyzxyz");
+  await expect(page.getByText("No symbols found")).toBeVisible();
+  await search.fill("\\alpha");
+  await page.getByText("α", { exact: true }).click();
+  await expect(page.locator(".math textarea")).toHaveValue("\\alpha");
+});
+
+test("insert an accent and wrap a selected expression", async ({ page }) => {
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  const input = page.locator("textarea").first();
+  const open = page.getByRole("button", { name: "LaTeX symbols" });
+  const search = page.getByRole("searchbox");
+  await input.click();
+  await open.click();
+  await search.fill("\\hat");
+  await search.press("Enter");
+  await page.keyboard.type("x");
+  await expect(input).toHaveValue("$$\\hat{x}$$");
+  await expect(page.locator("ax-markdown .katex .katex-accent")).toBeVisible();
+  await input.fill("$$a+b$$");
+  await input.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 5));
+  await open.click();
+  await search.fill("widehat");
+  await search.press("Enter");
+  await expect(input).toHaveValue("$$\\widehat{a+b}$$");
+  await expect(page.locator("ax-markdown .katex .katex-accent")).toBeVisible();
+});
