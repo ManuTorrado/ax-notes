@@ -1,0 +1,6 @@
+{
+ "productName":"Ax Notes","version":"0.1.0","identifier":"app.axnotes.desktop",
+ "build":{"beforeDevCommand":"npm run dev","devUrl":"http://localhost:5173","beforeBuildCommand":"npm run build","frontendDist":"../dist"},
+ "app":{"windows":[{"title":"Ax Notes","dragDropEnabled":false,"width":1240,"height":840,"minWidth":680,"minHeight":520}]},
+ "bundle":{"active":true,"icon":["icons/icon.png"]}
+}

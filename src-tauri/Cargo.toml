@@ -1,0 +1,12 @@
+[package]
+name = "ax-notes"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
