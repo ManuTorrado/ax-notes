@@ -8,12 +8,31 @@
   position: relative;
   min-width: 0;
 }
+.col:not(:has(.empty)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-content: start;
+}
+.col > .block {
+  grid-column: 1 / -1;
+}
+.col > .block:has(+ .add) {
+  grid-column: 1;
+}
+.col > .add:not(.empty),
+.col:not(:has(.empty)) > .pick {
+  position: static;
+  align-self: center;
+}
+.col:not(:has(.empty)) > .pick {
+  order: 1;
+}
 .col + .col:before {
   content: "";
   position: absolute;
   left: -30px;
   top: 6px;
-  bottom: 22px;
+  bottom: 6px;
   border-left: 1px solid var(--border);
 }
 .layout {
@@ -25,7 +44,8 @@
   width: 100%;
   height: 38px;
   border: 1px dashed var(--border);
-  justify-content: center;
+  justify-content: flex-end;
+  padding-right: 24px;
 }
 .layouts {
   right: 0;
