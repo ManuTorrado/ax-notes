@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod database;
+mod agents;
 mod git_sync;
 use tauri::Manager;
 fn main() {
@@ -15,6 +16,8 @@ fn main() {
             database::load_pages,
             database::delete_page,
             git_sync::sync_git,
+            agents::ask_agent,
+            agents::mcp::resolve_page_access,
             database::save_pages,
             database::load_plugins,
             database::save_plugins

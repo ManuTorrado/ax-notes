@@ -1,3 +1,4 @@
+import { editorPlugins } from "../plugins/editor-plugins";
 import { LocalizedElement, msg } from "../../i18n";
 import "../settings/settings";
 import "../columns/column-tools";
@@ -611,6 +612,7 @@ export class Notes extends LocalizedElement {
             >${icon(CloudCheck)}${this.statusText}${this.status === "failed" ? html`<button @click=${() => this.save()}>${msg("Retry")}</button>` : ""}</label
           >
           <ax-settings
+            @plugins-changed=${()=>this.requestUpdate()}
             @notes-synced=${(e: CustomEvent<Page[]>) => {
               this.pages = e.detail;
               this.p =
@@ -719,7 +721,11 @@ export class Notes extends LocalizedElement {
           : ""
       }
       <div class="marquee"></div>
-    </main>`;
+    </main>
+    ${editorPlugins(this.p, (text) => {
+      this.p.rows.push(row(1, block(text)));
+      this.save();
+    })}`;
   }
 }
 customElements.define("ax-notes", Notes);

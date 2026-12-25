@@ -237,7 +237,7 @@ pub async fn sync_git(app: tauri::AppHandle, remote: String) -> Result<usize> {
             .map_err(|e| e.to_string())?
             .join("git-cache");
         let db = app.state::<Database>();
-        if !db.git_enabled()? {
+        if !db.plugin_enabled("git")? {
             return Err("Enable the Git plugin.".into());
         }
         sync(&dir, &remote, &db)
@@ -267,7 +267,7 @@ mod tests {
         let url = remote.to_str().unwrap();
         let a = Database::open(&path.join("a.db")).unwrap();
         let b = Database::open(&path.join("b.db")).unwrap();
-        assert!(!a.git_enabled().unwrap());
+        assert!(!a.plugin_enabled("git").unwrap());
         let ca = path.join("a");
         let cb = path.join("b");
         let mut page = json!({"title":"Note","id":"p","rows":[{"id":"r","cols":2,"items":[{"id":"b","text":"$$x$$","done":false,"kind":0,"col":1}]}]});

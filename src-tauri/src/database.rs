@@ -5,8 +5,8 @@ use std::{path::Path, sync::Mutex};
 pub struct Database(Mutex<Connection>);
 
 impl Database {
-    pub(crate) fn git_enabled(&self) -> Result<bool, String> {
-        self.0.lock().map_err(|e|e.to_string())?.query_row("SELECT EXISTS(SELECT 1 FROM plugin_registry,json_each(manifests) WHERE json_extract(value,'$.native')='git' AND json_extract(value,'$.enabled')=1)",[],|r|r.get(0)).map_err(|e|e.to_string())
+    pub(crate) fn plugin_enabled(&self, native: &str) -> Result<bool, String> {
+        self.0.lock().map_err(|e|e.to_string())?.query_row("SELECT EXISTS(SELECT 1 FROM plugin_registry,json_each(manifests) WHERE json_extract(value,'$.native')=?1 AND json_extract(value,'$.enabled')=1)",[native],|r|r.get(0)).map_err(|e|e.to_string())
     }
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
         let db = Connection::open(path)?;
