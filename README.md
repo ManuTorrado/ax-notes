@@ -2,6 +2,8 @@
 
 Ax Notes is a block editor built with Rust, Tauri, Lit and TypeScript. Run `npm run tauri dev` for desktop or `npm run dev` for the browser. Desktop uses SQLite. Browser storage is independent.
 
+See the [quick guide](docs/README.md) for features and shortcuts.
+
 ## Language and translations
 
 English is the project language and the default interface language. Change it in **Settings → General → Language**. The choice is saved per device and is independent of the language used in notes or plugin templates.
