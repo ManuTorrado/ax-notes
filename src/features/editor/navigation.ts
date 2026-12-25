@@ -1,4 +1,4 @@
-// Medir la línea visual del cursor, incluso cuando el texto se ajusta al ancho.
+// Measure the visual cursor line, including soft wraps.
 export function atEdge(field: HTMLTextAreaElement, down: boolean) {
   const style = getComputedStyle(field);
   const height = parseFloat(style.lineHeight);

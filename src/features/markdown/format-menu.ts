@@ -1,5 +1,8 @@
-import { LitElement, css, html } from "lit";
-import { formats, matches } from "../features/markdown/commands";
+import { LocalizedElement, msg } from "../../i18n";
+import { plugins } from "../plugins/api";
+import { Puzzle } from "lucide";
+import { css, html } from "lit";
+import { formats, matches } from "./commands";
 import {
   Heading1,
   Heading2,
@@ -15,8 +18,9 @@ import {
   ListOrdered,
   Code,
   Minus,
+  FileText,
 } from "lucide";
-import { icon } from "./icon";
+import { icon } from "../../components/icon";
 const icons = [
   Type,
   Heading2,
@@ -32,8 +36,9 @@ const icons = [
   ListOrdered,
   Code,
   Minus,
+  FileText,
 ];
-class FormatMenu extends LitElement {
+class FormatMenu extends LocalizedElement {
   static properties = { query: { type: String } };
   declare query: string;
   static styles = css`
@@ -56,7 +61,8 @@ class FormatMenu extends LitElement {
     }
   `;
   render() {
-    return html`${formats.map(([name], i) => (matches(i, this.query) ? html`<button @click=${() => this.dispatchEvent(new CustomEvent("format", { detail: i }))}>${icon(icons[i])}${name}</button>` : ""))}`;
+    return html`${formats.map(([name], i) => (matches(i, this.query) ? html`<button @click=${() => this.dispatchEvent(new CustomEvent("format", { detail: i }))}>${icon(icons[i])}${msg(name)}</button>` : ""))}
+    ${plugins.commands(this.query).map((c) => html`<button @click=${() => this.dispatchEvent(new CustomEvent("template", { detail: c }))}>${icon(Puzzle)}/${c.name}</button>`)}`;
   }
 }
 customElements.define("ax-format-menu", FormatMenu);

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod database;
+mod git_sync;
 use tauri::Manager;
 fn main() {
     tauri::Builder::default()
@@ -12,8 +13,12 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             database::load_pages,
-            database::save_pages
+            database::delete_page,
+            git_sync::sync_git,
+            database::save_pages,
+            database::load_plugins,
+            database::save_plugins
         ])
         .run(tauri::generate_context!())
-        .expect("No se pudo iniciar Ax Notes");
+        .expect("Could not start Ax Notes");
 }

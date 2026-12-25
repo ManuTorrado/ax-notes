@@ -1,0 +1,154 @@
+main,
+header,
+button,
+strong,
+label,
+.block {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+main {
+  align-items: stretch;
+  gap: 0;
+  height: 100vh;
+}
+aside button,
+section button {
+  width: 100%;
+}
+svg,
+label {
+  flex-shrink: 0;
+}
+.workspace {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+header {
+  height: 57px;
+  border-bottom: 1px solid #efeff3;
+  padding: 0 24px;
+  color: #888894;
+  font-size: 13px;
+}
+header span {
+  color: #373741;
+}
+label {
+  margin-left: auto;
+  font-size: 12px;
+}
+article {
+  width: calc(100% - 136px);
+  max-width: 780px;
+  margin: 54px auto 220px;
+}
+textarea,
+.title {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  font: 16px/1.55 system-ui;
+  color: inherit;
+  padding: 0;
+  background: none;
+  overflow: hidden;
+}
+.block {
+  position: relative;
+  padding: 3px 0;
+  align-items: flex-start;
+}
+.handle,
+.layout,
+.add {
+  padding: 3px;
+  color: #b9b8c4;
+}
+.handle,
+.layout {
+  position: absolute;
+  left: -25px;
+  top: 4px;
+  cursor: grab;
+}
+.add {
+  height: 19px;
+  opacity: 0;
+}
+.col:hover .add,
+.empty,
+.add:focus {
+  opacity: 1;
+}
+.new {
+  border-top: 1px solid #eee;
+  width: 100%;
+  border-radius: 0;
+  padding: 14px 0;
+}
+section {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 3;
+  background: white;
+  border: 1px solid #eee;
+  padding: 6px;
+  width: 185px;
+  border-radius: 12px;
+  box-shadow: 0 6px 25px #24213919;
+}
+.over {
+  box-shadow: 0 -2px #7054cb;
+}
+main:focus {
+  outline: none;
+}
+.block.selected,
+.block.selected .math {
+  background: #e8e3ff;
+  border-radius: 6px;
+}
+.block.selected {
+  box-shadow: 0 0 0 2px #e8e3ff;
+}
+.selected .handle {
+  color: #6850cc;
+}
+.marquee {
+  display: none;
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+  background: #7555db20;
+  border: 1px solid #855eea;
+  border-radius: 3px;
+}
+.content {
+  min-width: 0;
+  flex: 1;
+  font: 16px/1.55 system-ui;
+}
+.content textarea {
+  display: block;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: inherit;
+}
+.content textarea:focus ~ * {
+  display: none;
+}
+section:not(.layouts) {
+  max-height: 260px;
+  overflow: auto;
+  width: 210px;
+}
+@media (max-width: 900px) {
+  article {
+    width: calc(100% - 90px);
+  }
+}

@@ -1,21 +1,22 @@
 import type { Block } from "../notes/model";
-// El índice es el tipo persistido en ax-v1. Agregar nuevos tipos al final.
+// The index is persisted in ax-v1. Append new formats to preserve existing IDs.
 export const formats = [
-  ["Texto", "texto"],
-  ["Subtítulo", "h2"],
-  ["Tarea", "tarea"],
+  ["Text", "Texto", "texto"],
+  ["Heading 2", "Subtítulo", "h2"],
+  ["Task", "Tarea", "tarea"],
   ["LaTeX", "latex"],
-  ["Título H1", "h1"],
-  ["Título H3", "h3"],
-  ["Título H4", "h4"],
-  ["Título H5", "h5"],
-  ["Título H6", "h6"],
-  ["Cita", "cita"],
-  ["Lista", "lista"],
-  ["Lista numerada", "numero"],
-  ["Código", "codigo"],
-  ["Separador", "separador"],
-];
+  ["Heading 1", "Título H1", "h1"],
+  ["Heading 3", "Título H3", "h3"],
+  ["Heading 4", "Título H4", "h4"],
+  ["Heading 5", "Título H5", "h5"],
+  ["Heading 6", "Título H6", "h6"],
+  ["Quote", "Cita", "cita"],
+  ["Bulleted list", "list", "Lista", "lista"],
+  ["Numbered list", "number", "Lista numerada", "numero"],
+  ["Code", "Código", "codigo"],
+  ["Divider", "Separador", "separador"],
+  ["Page", "Página", "página", "pagina"],
+] as const;
 export function matches(i: number, text: string) {
   if (!text.startsWith("/")) return true;
   const q = text.slice(1).toLowerCase();

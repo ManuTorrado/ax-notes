@@ -1,0 +1,13 @@
+{
+  "apiVersion": 1,
+  "id": "reuniones",
+  "name": "Reuniones",
+  "version": "1.0.0",
+  "commands": [
+    {
+      "name": "reunion",
+      "template": "**Reunión**\nParticipantes: \nAcuerdos: \nPróximos pasos: "
+    },
+    { "name": "pendiente", "template": "[ ] Revisar acuerdos" }
+  ]
+}

@@ -1,3 +1,4 @@
+import { msg } from "../i18n";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { initial, type Page } from "../features/notes/model";
@@ -18,7 +19,9 @@ const sqlite: NotesStorage = {
   save: (pages) => invoke<void>("save_pages", { pages }),
 };
 const browser: NotesStorage = {
-  name: "navegador",
+  get name() {
+    return msg("browser");
+  },
   async load() {
     return legacy();
   },
@@ -40,7 +43,7 @@ function validate(pages: Page[]) {
         p.rows.some((r) => !Array.isArray(r.items)),
     )
   )
-    throw new Error("Formato de notas inválido");
+    throw new Error(msg("Invalid notes format"));
 }
 
 export async function openNotes() {
@@ -54,7 +57,7 @@ export async function openNotes() {
   return pages;
 }
 
-// Serializar escrituras y conservar los cambios que llegan durante una transacción.
+// Serialize writes and retain changes made during an active transaction.
 const pending = new Map<string, Page>();
 let writing: Promise<void> | undefined;
 async function drain() {
@@ -64,8 +67,9 @@ async function drain() {
     for (const p of batch) if (pending.get(p.id) === p) pending.delete(p.id);
   }
 }
-export function persist(page: Page, all: Page[]) {
+export function persist(page: Page, all: Page[], parent?: Page) {
   if (storage === browser) return storage.save(all);
+  if (parent) pending.set(parent.id, structuredClone(parent));
   pending.set(page.id, structuredClone(page));
   return flush();
 }
@@ -87,4 +91,14 @@ export async function guardClose(onError: (err: unknown) => void) {
       onError(err);
     }
   });
+}
+
+export async function deletePage(
+  id: string,
+  remaining: Page[],
+  updates: Page[],
+) {
+  await flush();
+  if (storage === browser) return browser.save(remaining);
+  await invoke<void>("delete_page", { id, updates });
 }

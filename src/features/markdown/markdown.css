@@ -1,0 +1,76 @@
+.k1 .content {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+.k2 input {
+  accent-color: #7555db;
+  width: 17px;
+  height: 17px;
+  margin: 4px 2px 0 0;
+  flex-shrink: 0;
+}
+.done .content {
+  text-decoration: line-through;
+  color: #93929d;
+}
+.k4 .content {
+  font-size: 32px;
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -0.9px;
+}
+.content textarea:not(:focus):has(+ ax-markdown),
+.content textarea:not(:focus):has(+ hr) {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 100%;
+}
+ax-markdown,
+hr {
+  cursor: text;
+}
+.k5 .content {
+  font-size: 20px;
+  font-weight: 700;
+}
+.k6 .content {
+  font-size: 18px;
+  font-weight: 700;
+}
+.k7 .content {
+  font-weight: 700;
+}
+.k8 .content {
+  font-weight: 700;
+  color: #696976;
+  font-size: 14px;
+}
+.k9 .content {
+  border-left: 3px solid #9585d9;
+  padding-left: 12px;
+  color: #605975;
+}
+.k10:before {
+  content: "•";
+  font-size: 18px;
+}
+.col {
+  counter-reset: ordered;
+}
+.k11:before {
+  counter-increment: ordered;
+  content: counter(ordered) ".";
+  line-height: 25px;
+}
+.k12 .content {
+  background: #f4f3f9;
+  font: 15px/1.6 monospace;
+  padding: 10px;
+  border-radius: 6px;
+}
+hr {
+  border: none;
+  border-top: 2px solid #dad9e0;
+}

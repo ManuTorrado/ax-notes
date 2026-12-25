@@ -1,8 +1,9 @@
-import { LitElement, html, css } from "lit";
+import { LocalizedElement, msg } from "../../i18n";
+import { html, css } from "lit";
 import { Trash2 } from "lucide";
-import { icon } from "./icon";
-import type { ColumnAction } from "../features/columns/actions";
-class ColumnTools extends LitElement {
+import { icon } from "../../components/icon";
+import type { ColumnAction } from "./actions";
+class ColumnTools extends LocalizedElement {
   static properties = { index: { type: Number } };
   declare index: number;
   static styles = css`
@@ -53,24 +54,26 @@ class ColumnTools extends LitElement {
     return html`<div
       class="column-tools"
       role="toolbar"
-      aria-label="Acciones de columna"
+      aria-label=${msg("Column actions")}
     >
-      <strong>Columna ${this.index + 1}</strong>
+      <strong>${msg("Column {number}", { number: this.index + 1 })}</strong>
       <button
-        title="Rotar a la izquierda"
+        title=${msg("Rotate left")}
         @click=${() => this.columnAction("left")}
       >
         ←
       </button>
       <button
-        title="Rotar a la derecha"
+        title=${msg("Rotate right")}
         @click=${() => this.columnAction("right")}
       >
         →
       </button>
-      <button @click=${() => this.columnAction("detach")}>Separar</button>
+      <button @click=${() => this.columnAction("detach")}>
+        ${msg("Detach")}
+      </button>
       <button @click=${() => this.columnAction("delete")}>
-        ${icon(Trash2)} Eliminar
+        ${icon(Trash2)} ${msg("Delete")}
       </button>
     </div>`;
   }

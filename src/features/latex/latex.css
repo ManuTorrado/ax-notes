@@ -1,0 +1,18 @@
+.math {
+  background: #f8f7fd;
+  border: 1px solid #edeaf9;
+  border-radius: 12px;
+  width: 100%;
+  overflow: auto;
+  padding: 6px 12px;
+  font-size: 17px;
+  cursor: text;
+}
+.math textarea {
+  font: 15px/1.5 monospace;
+}
+.content textarea:focus + ax-markdown[has-math] {
+  display: block;
+  padding: 6px 0;
+  color: #574697;
+}

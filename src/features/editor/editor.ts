@@ -1,10 +1,27 @@
+import { LocalizedElement, msg } from "../../i18n";
+import "../settings/settings";
+import "../columns/column-tools";
+import "../markdown/format-menu";
+import "../markdown/markdown-preview";
+import "./editor.css";
+import "../notes/notes.css";
+import "../columns/columns.css";
+import "../markdown/markdown.css";
+import "../latex/latex.css";
+import "../notes/page-emoji";
+import "../notes/page-tree";
+import type { PageTreeView } from "../notes/page-tree";
+import { pageTree, unlink, PAGE_LINK } from "../notes/tree";
+import "../notes/page-menu";
+import type { PageMenu } from "../notes/page-menu";
+import { deletePage } from "../../os/notes";
+import { initPlugins, type PluginCommand } from "../plugins/api";
+import { applyTemplate } from "./input";
 import { openNotes, persist, storage, guardClose } from "../../os/notes";
 import { selectRectangle } from "./selection";
-import { LitElement, html } from "lit";
+import { html } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { unsafeHTML } from "lit/directives/unsafe-html.js";
-import katex from "katex";
-import "katex/dist/katex.min.css";
+import { renderFormula } from "../latex/formula";
 import { icon } from "../../components/icon";
 import {
   block,
@@ -27,11 +44,10 @@ import {
   ChevronRight,
   CloudCheck,
   Check,
-  Orbit,
   ArrowUp,
   ArrowDown,
 } from "lucide";
-export class Notes extends LitElement {
+export class Notes extends LocalizedElement {
   protected createRenderRoot() {
     return this;
   }
@@ -41,16 +57,26 @@ export class Notes extends LitElement {
   menu?: string;
   drag?: Block;
   editing?: Block;
-  status = "Cargando notas…";
+  status: "loading" | "saved" | "saving" | "failed" | "unavailable" = "loading";
+  get statusText() {
+    return {
+      loading: msg("Loading notes…"),
+      saved: msg("Saved to {storage}", { storage: storage.name }),
+      saving: msg("Saving…"),
+      failed: msg("Save failed"),
+      unavailable: msg("Could not open notes."),
+    }[this.status];
+  }
   revision = 0;
   async initializeNotes() {
     try {
-      this.pages = await openNotes();
+      [this.pages] = await Promise.all([openNotes(), initPlugins()]);
       await guardClose((err) => this.failed(err));
       this.p = this.pages[0];
-      this.status = "Guardado en " + storage.name;
+      this.status = "saved";
     } catch (err) {
-      this.status = "No se pudieron abrir las notas. " + String(err);
+      console.error(err);
+      this.status = "unavailable";
     }
     this.requestUpdate();
     await this.updateComplete;
@@ -59,21 +85,70 @@ export class Notes extends LitElement {
   }
   failed(err: unknown) {
     console.error(err);
-    this.status = "Error al guardar";
+    this.status = "failed";
     this.requestUpdate();
   }
-  save() {
+  save(parent?: Page) {
     const revision = ++this.revision;
-    this.status = "Guardando…";
+    this.status = "saving";
     this.requestUpdate();
-    persist(this.p, this.pages).then(
+    persist(this.p, this.pages, parent).then(
       () => {
         if (this.revision !== revision) return;
-        this.status = "Guardado en " + storage.name;
+        this.status = "saved";
         this.requestUpdate();
       },
       (err) => this.failed(err),
     );
+  }
+  async removePage(target: Page) {
+    const index = this.pages.indexOf(target);
+    if (index < 0) return;
+    const parent = pageTree(this.pages).parent.get(target);
+    const remaining = this.pages
+      .filter((p) => p !== target)
+      .map((p) => unlink(p, target.id));
+    if (!remaining.length) remaining.push(page());
+    await deletePage(
+      target.id,
+      remaining,
+      remaining.filter((p) => !this.pages.includes(p)),
+    );
+    this.pages = remaining;
+    this.navigate(
+      remaining.find(
+        (p) => p.id === (this.p === target ? parent?.id : this.p.id),
+      ) ?? remaining[Math.min(index, remaining.length - 1)],
+    );
+  }
+  navigate(next: Page) {
+    this.p = next;
+    this.editing = undefined;
+    this.menu = undefined;
+    this.clearSelection();
+    this.querySelector<PageTreeView>("ax-page-tree")?.reveal(
+      next,
+      pageTree(this.pages),
+    );
+    this.querySelector(".workspace")?.scrollTo(0, 0);
+  }
+  async createPage(link?: Block) {
+    const parent = this.p;
+    const child = page(
+      link && link.kind !== PAGE_LINK && !link.text.startsWith("/")
+        ? link.text
+        : "",
+    );
+    if (link) {
+      link.kind = PAGE_LINK;
+      link.text = child.id;
+      link.done = false;
+    }
+    this.pages.push(child);
+    this.navigate(child);
+    this.save(link ? parent : undefined);
+    await this.updateComplete;
+    this.querySelector<HTMLInputElement>("input.title")?.focus();
   }
   async focusBlock(b: Block, position = b.text.length) {
     this.menu = undefined;
@@ -81,6 +156,8 @@ export class Notes extends LitElement {
     this.save();
     await this.updateComplete;
     const el = this.querySelector<HTMLTextAreaElement>("#b" + b.id);
+    if (b.kind === PAGE_LINK)
+      this.querySelector<HTMLButtonElement>("#link" + b.id)?.focus();
     el?.focus();
     el?.setSelectionRange(position, position);
     el?.scrollIntoView({ block: "nearest" });
@@ -131,6 +208,11 @@ export class Notes extends LitElement {
     this.focusBlock(b);
   }
   command(b: Block, i: number) {
+    if (i === PAGE_LINK) {
+      void this.createPage(b);
+      return;
+    }
+    if (b.kind === PAGE_LINK) b.text = "";
     b.kind = i;
     if (b.text.startsWith("/")) b.text = "";
     this.focusBlock(b);
@@ -140,7 +222,7 @@ export class Notes extends LitElement {
     return html`<textarea
       rows="1"
       id="b${b.id}"
-      placeholder="${b.kind === 3 ? "Escribí LaTeX" : "Escribí o usá / para comandos"}"
+      placeholder="${b.kind === 3 ? msg("Write LaTeX") : msg("Type or use / for commands")}"
       .value=${b.text}
       @input=${(e: InputEvent) => onInput(this, b, e)}
       @keydown=${(e: KeyboardEvent) => onKey(this, b, r, e)}
@@ -233,7 +315,7 @@ export class Notes extends LitElement {
     if (
       !target.closest(".workspace") ||
       target.closest(
-        "header,ax-format-menu,button:not(.empty),ax-markdown,hr,textarea,input,.math,section",
+        "header,ax-page-emoji,ax-format-menu,button:not(.empty),ax-markdown,hr,textarea,input,.math,section",
       )
     )
       return;
@@ -259,6 +341,10 @@ export class Notes extends LitElement {
       a.items.toSorted((x, y) => x.col - y.col),
     );
     const index = all.indexOf(b);
+    const child =
+      b.kind === PAGE_LINK
+        ? this.pages.find((p) => p.id === b.text)
+        : undefined;
     const shift = (d: number) => {
       const target = all[index + d],
         a = this.p.rows.find((x) => x.items.includes(target))!;
@@ -288,7 +374,7 @@ export class Notes extends LitElement {
     >
       <button
         class="handle"
-        title="Mover o editar bloque"
+        title=${msg("Move or edit block")}
         draggable="true"
         @dragstart=${(e: DragEvent) => {
           this.drag = b;
@@ -317,35 +403,52 @@ export class Notes extends LitElement {
           : ""
       }
       ${
-        b.kind === 3
-          ? html`<div
-              class="math"
-              @click=${() => this.editing !== b && this.focusBlock(b)}
+        b.kind === PAGE_LINK
+          ? html`<button
+              id="link${b.id}"
+              class="page-link"
+              @keydown=${(e: KeyboardEvent) => {
+                if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                e.preventDefault();
+                const next = all[index + (e.key === "ArrowUp" ? -1 : 1)];
+                if (next) this.focusBlock(next);
+              }}
+              @click=${() => (child ? this.navigate(child) : this.command(b, 0))}
             >
-              ${unsafeHTML(katex.renderToString(b.text || "…", { displayMode: true, throwOnError: false }))}${this.editing === b ? this.field(b, r) : ""}
-            </div>`
-          : html`<div class="content">
-              ${this.field(b, r)}${
-                b.kind === 13
-                  ? html`<hr @click=${() => this.focusBlock(b)} />`
-                  : b.kind !== 12 && /[$*_~\x60\[<>|\n#\\!]/.test(b.text)
-                    ? html`<ax-markdown
-                        .source=${b.text}
-                        .inline=${b.kind !== 0}
-                        @click=${(e: MouseEvent) => {
-                          e.preventDefault();
-                          this.focusBlock(b);
-                        }}
-                      ></ax-markdown>`
-                    : ""
-              }
-            </div>`
+              ${child?.emoji || icon(FileText, 19)}<span
+                >${child ? child.title || msg("Untitled") : msg("Deleted page")}</span
+              >
+            </button>`
+          : b.kind === 3
+            ? html`<div
+                class="math"
+                @click=${() => this.editing !== b && this.focusBlock(b)}
+              >
+                ${renderFormula(b.text)}${this.editing === b ? this.field(b, r) : ""}
+              </div>`
+            : html`<div class="content">
+                ${this.field(b, r)}${
+                  b.kind === 13
+                    ? html`<hr @click=${() => this.focusBlock(b)} />`
+                    : b.kind !== 12 && /[$*_~\x60\[<>|\n#\\!]/.test(b.text)
+                      ? html`<ax-markdown
+                          .source=${b.text}
+                          .inline=${b.kind !== 0}
+                          @click=${(e: MouseEvent) => {
+                            e.preventDefault();
+                            this.focusBlock(b);
+                          }}
+                        ></ax-markdown>`
+                      : ""
+                }
+              </div>`
       }
       ${
         this.menu === b.id
           ? html`<section @mousedown=${(e: Event) => e.preventDefault()}>
               <ax-format-menu
                 .query=${b.text}
+                @template=${(e: CustomEvent<PluginCommand>) => applyTemplate(this, b, e.detail)}
                 @format=${(e: CustomEvent<number>) => this.command(b, e.detail)}
               ></ax-format-menu>
               <button
@@ -356,19 +459,19 @@ export class Notes extends LitElement {
                   this.focusBlock(a.items[0]);
                 }}
               >
-                ${icon(Columns2)}Nueva fila doble
+                ${icon(Columns2)}${msg("New two-column row")}
               </button>
               <button ?disabled=${!index} @click=${() => shift(-1)}>
-                ${icon(ArrowUp)}Subir
+                ${icon(ArrowUp)}${msg("Move up")}
               </button>
               <button
                 ?disabled=${index === all.length - 1}
                 @click=${() => shift(1)}
               >
-                ${icon(ArrowDown)}Bajar
+                ${icon(ArrowDown)}${msg("Move down")}
               </button>
               <button @click=${() => this.removeBlock(b)}>
-                ${icon(Trash2)}Eliminar
+                ${icon(Trash2)}${msg("Delete")}
               </button>
             </section>`
           : ""
@@ -380,8 +483,10 @@ export class Notes extends LitElement {
     this.requestUpdate();
   }
   render() {
-    if (!this.p) return html`<p role="status">${this.status}</p>`;
+    if (!this.p) return html`<p role="status">${this.statusText}</p>`;
 
+    const tree = pageTree(this.pages);
+    const parent = tree.parent.get(this.p);
     return html`<main
       tabindex="-1"
       @pointerdown=${this.selectStart}
@@ -420,54 +525,71 @@ export class Notes extends LitElement {
         this.side
           ? html`<aside>
               <strong>${icon(Layers, 23)} Ax Notes</strong>
-              <small>PÁGINAS</small>
-              ${this.pages.map(
-                (p) =>
-                  html`<button
-                    class="${p === this.p ? "active" : ""}"
-                    @click=${() => {
-                      this.p = p;
-                      this.menu = undefined;
-                      this.requestUpdate();
-                    }}
-                  >
-                    ${icon(FileText)}<span>${p.title || "Sin título"}</span>
-                  </button>`,
-              )}
-              <button
-                @click=${async () => {
-                  this.pages.push((this.p = page()));
-                  this.save();
-                  await this.updateComplete;
-                  this.querySelector<HTMLInputElement>("input.title")?.focus();
-                }}
-              >
-                ${icon(Plus)}Nueva página
+              <small>${msg("PAGES")}</small>
+              <ax-page-tree
+                .tree=${tree}
+                .active=${this.p}
+                @navigate=${(e: CustomEvent<Page>) => this.navigate(e.detail)}
+                @page-menu=${(e: CustomEvent<{ event: MouseEvent; page: Page }>) => this.querySelector<PageMenu>("ax-page-menu")!.open(e.detail.event, () => this.removePage(e.detail.page))}
+              ></ax-page-tree>
+              <button @click=${() => this.createPage()}>
+                ${icon(Plus)}${msg("New page")}
               </button>
+              <ax-page-menu></ax-page-menu>
             </aside>`
           : ""
       }
       <div class="workspace">
         <header>
           <button
-            title="Panel lateral"
+            title=${msg("Sidebar")}
             @click=${() => {
               this.side = !this.side;
               this.requestUpdate();
             }}
           >
             ${icon(PanelLeft)}</button
-          >Páginas ${icon(ChevronRight, 14)}<span
-            >${this.p.title || "Sin título"}</span
+          >${parent ? html`<button class="parent" title=${msg("Go to parent page")} @click=${() => this.navigate(parent)}>${parent.emoji}<span>${parent.title || msg("Untitled")}</span></button>` : msg("Pages")}
+          ${icon(ChevronRight, 14)}${this.p.emoji}<span
+            >${this.p.title || msg("Untitled")}</span
           ><label
-            >${icon(CloudCheck)}${this.status}${this.status === "Error al guardar" ? html`<button @click=${() => this.save()}>Reintentar</button>` : ""}</label
+            >${icon(CloudCheck)}${this.statusText}${this.status === "failed" ? html`<button @click=${() => this.save()}>${msg("Retry")}</button>` : ""}</label
           >
+          <ax-settings
+            @notes-synced=${(e: CustomEvent<Page[]>) => {
+              this.pages = e.detail;
+              this.p =
+                this.pages.find((p) => p.id === this.p.id) ?? this.pages[0];
+              this.editing = undefined;
+              this.menu = undefined;
+              this.clearSelection();
+            }}
+            .sidebar=${this.side}
+            .storage=${storage.name}
+            @sidebar-change=${(event: CustomEvent<boolean>) => {
+              this.side = event.detail;
+              this.requestUpdate();
+            }}
+          ></ax-settings>
         </header>
         <article>
-          <div class="badge">${icon(Orbit, 33)}</div>
+          <ax-page-emoji
+            .emoji=${this.p.emoji || ""}
+            @emoji-change=${(e: CustomEvent<string>) => {
+              this.p.emoji = e.detail;
+              this.save();
+            }}
+          ></ax-page-emoji>
           <input
             class="title"
-            placeholder="Sin título"
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === "Enter" && !e.isComposing) {
+                e.preventDefault();
+                const first = this.p.rows[0]?.items[0];
+                if (first) this.focusBlock(first);
+              }
+            }}
+            placeholder=${msg("Untitled")}
             .value=${this.p.title}
             @input=${(e: Event) => {
               this.p.title = (e.target as HTMLInputElement).value;
@@ -484,12 +606,12 @@ export class Notes extends LitElement {
               >
                 <button
                   class="layout"
-                  title="Columnas"
+                  title=${msg("Columns")}
                   @click=${() => this.toggle(r.id)}
                 >
                   ${icon(Columns2)}
                 </button>
-                ${this.menu === r.id ? html`<section class="layouts">${[1, 2, 3, 4].map((n) => html`<button @click=${() => this.resize(r, n)}>${n} columna${n === 1 ? "" : "s"} ${r.cols === n ? icon(Check) : ""}</button>`)}</section>` : ""}
+                ${this.menu === r.id ? html`<section class="layouts">${[1, 2, 3, 4].map((n) => html`<button @click=${() => this.resize(r, n)}>${n === 1 ? msg("1 column") : msg("{count} columns", { count: n })} ${r.cols === n ? icon(Check) : ""}</button>`)}</section>` : ""}
                 ${Array.from(
                   { length: r.cols },
                   (_, i) =>
@@ -503,7 +625,7 @@ export class Notes extends LitElement {
                         if (this.drag) this.move(this.drag, r, i);
                       }}
                     >
-                      ${r.cols > 1 ? html`<button class="pick" title="Seleccionar columna" @click=${() => this.chooseColumn(r, i)}>${icon(Columns2, 13)}</button>` : ""}
+                      ${r.cols > 1 ? html`<button class="pick" title=${msg("Select column")} @click=${() => this.chooseColumn(r, i)}>${icon(Columns2, 13)}</button>` : ""}
                       ${repeat(
                         r.items.filter((b) => b.col === i),
                         (b) => b.id,
@@ -511,7 +633,7 @@ export class Notes extends LitElement {
                       )}
                       <button
                         class="add ${r.items.some((b) => b.col === i) ? "" : "empty"}"
-                        title="Agregar bloque"
+                        title=${msg("Add block")}
                         @click=${() => this.add(r, i)}
                       >
                         ${icon(Plus, 15)}
@@ -528,7 +650,7 @@ export class Notes extends LitElement {
               this.focusBlock(a.items[0]);
             }}
           >
-            ${icon(Plus)}Nueva fila
+            ${icon(Plus)}${msg("New row")}
           </button>
         </article>
       </div>

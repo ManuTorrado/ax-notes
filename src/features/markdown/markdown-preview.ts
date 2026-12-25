@@ -1,10 +1,10 @@
-import { inlineMath } from "../features/markdown/inline-math";
+import { inlineMath } from "../latex/inline-math";
 import katexCss from "katex/dist/katex.min.css?inline";
 import { unsafeCSS, LitElement, html, css } from "lit";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import MarkdownIt from "markdown-it";
 const md = new MarkdownIt({ html: false, breaks: true }).use(inlineMath);
-// No cargar imágenes externas automáticamente al abrir una nota.
+// Avoid fetching external images when opening a note.
 md.renderer.rules.image = (tokens, i) => md.utils.escapeHtml(tokens[i].content);
 export class MarkdownPreview extends LitElement {
   static properties = { source: { type: String }, inline: { type: Boolean } };

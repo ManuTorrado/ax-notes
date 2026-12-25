@@ -1,3 +1,4 @@
+import { msg } from "../../i18n";
 const block = (text = "", kind = 0, col = 0) => ({
   text,
   kind,
@@ -14,25 +15,26 @@ const row = (cols = 1, ...items: Block[]) => ({
 type Row = ReturnType<typeof row>;
 const page = (title = "", rows = [row()]) => ({
   title,
+  emoji: "",
   rows,
   id: crypto.randomUUID(),
 });
 const initial = [
-  page("Álgebra lineal", [
+  page(msg("Linear algebra"), [
     row(
       1,
-      block("Apuntes de clase sobre vectores, matrices y sus aplicaciones."),
+      block(msg("Class notes on vectors, matrices and their applications.")),
     ),
     row(
       2,
-      block("Vectores", 1),
-      block("Un vector tiene magnitud, dirección y sentido."),
-      block("Matrices", 1, 1),
-      block("Una matriz organiza números en filas y columnas.", 0, 1),
+      block(msg("Vectors"), 1),
+      block(msg("A vector has a magnitude and a direction.")),
+      block(msg("Matrices"), 1, 1),
+      block(msg("A matrix arranges numbers in rows and columns."), 0, 1),
     ),
     row(
       1,
-      block("Producto escalar", 1),
+      block(msg("Dot product"), 1),
       block(
         String.raw`\vec{u}\cdot\vec{v}=\sum_{i=1}^{n} u_i v_i=\|\vec{u}\|\,\|\vec{v}\|\cos\theta`,
         3,
@@ -40,9 +42,9 @@ const initial = [
     ),
     row(
       1,
-      block("Para repasar", 1),
-      { ...block("Leer el capítulo de vectores", 2), done: true },
-      block("Resolver los ejercicios de la guía", 2),
+      block(msg("Review"), 1),
+      { ...block(msg("Read the chapter on vectors"), 2), done: true },
+      block(msg("Complete the practice exercises"), 2),
     ),
   ]),
 ];

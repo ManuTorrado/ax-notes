@@ -1,3 +1,4 @@
+import { plugins, type PluginCommand } from "../plugins/api";
 import { fenceKind, formats, matches, shortcut } from "../markdown/commands";
 import { atEdge } from "./navigation";
 import type { Notes } from "./editor";
@@ -61,9 +62,21 @@ export function onKey(editor: Editor, b: Block, r: Row, e: KeyboardEvent) {
   if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     if (editor.menu === b.id && b.text.startsWith("/")) {
+      const commands = plugins.commands(b.text);
+      const exact = commands.find(
+        (c) => c.name === b.text.slice(1).toLowerCase(),
+      );
+      if (exact) {
+        applyTemplate(editor, b, exact);
+        return;
+      }
       const i = formats.findIndex((_, i) => matches(i, b.text));
       if (i >= 0) {
         editor.command(b, i);
+        return;
+      }
+      if (commands.length) {
+        applyTemplate(editor, b, commands[0]);
         return;
       }
     }
@@ -103,4 +116,17 @@ export function onKey(editor: Editor, b: Block, r: Row, e: KeyboardEvent) {
       editor.focusBlock(prev);
     }
   }
+}
+
+export function applyTemplate(
+  editor: Editor,
+  b: Block,
+  command: PluginCommand,
+) {
+  b.text = command.template;
+  b.kind = 0;
+  b.done = false;
+  const offset = shortcut(b);
+  b.text = b.text.slice(offset);
+  editor.focusBlock(b);
 }
