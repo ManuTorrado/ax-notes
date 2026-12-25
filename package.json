@@ -16,6 +16,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@types/markdown-it": "^14.2.0",
+    "highlight.js": "^11.13.0",
     "katex": "^0.19.1",
     "lit": "^3.3.3",
     "lucide": "^1.96.0",

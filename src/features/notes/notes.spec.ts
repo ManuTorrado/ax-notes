@@ -33,7 +33,7 @@ test("delete a sidebar page and keep the active page", async ({ page }) => {
   await expect(page.locator(".title")).toHaveValue("");
   await page.reload();
   await expect(sidebar.getByText("Untitled")).toBeVisible();
-  await expect(sidebar.getByRole("button")).toHaveCount(2);
+  await expect(sidebar.locator("ax-page-tree").getByRole("button")).toHaveCount(1);
 });
 test("navigate the page tree and delete a page without losing descendants", async ({
   page,

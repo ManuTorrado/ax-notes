@@ -16,6 +16,7 @@ export const formats = [
   ["Code", "Código", "codigo"],
   ["Divider", "Separador", "separador"],
   ["Page", "Página", "página", "pagina"],
+  ["Canvas", "Lienzo", "dibujo", "draw"],
 ] as const;
 export function matches(i: number, text: string) {
   if (!text.startsWith("/")) return true;

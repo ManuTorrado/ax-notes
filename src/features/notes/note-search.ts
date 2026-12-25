@@ -7,7 +7,7 @@ function normalize(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-class NoteSearch extends LocalizedElement {
+export class NoteSearch extends LocalizedElement {
   static properties = { pages: { attribute: false } };
   declare pages: Page[];
   private query = "";
@@ -38,12 +38,16 @@ class NoteSearch extends LocalizedElement {
       return;
     e.preventDefault();
     e.stopPropagation();
+    this.open();
+  };
+
+  open() {
     if (!this.dialog.open) {
       this.search("");
       this.dialog.showModal();
     }
     this.renderRoot.querySelector("input")!.select();
-  };
+  }
 
   private search(query: string) {
     this.query = query;

@@ -1,6 +1,6 @@
 import { LocalizedElement, msg } from "../../i18n";
 import { html, css, type TemplateResult } from "lit";
-import { ChevronRight, FileText } from "lucide";
+import { ChevronRight, FileText, LayoutDashboard } from "lucide";
 import { icon } from "../../components/icon";
 import type { pageTree } from "./tree";
 import type { Page } from "./model";
@@ -109,7 +109,7 @@ export class PageTreeView extends LocalizedElement {
               aria-current=${p === this.active ? "page" : "false"}
               @click=${() => this.dispatchEvent(new CustomEvent("navigate", { detail: p }))}
             >
-              ${p.emoji || icon(FileText)}<span>${label}</span>
+              ${p.emoji || icon(p.board ? LayoutDashboard : FileText)}<span>${label}</span>
             </button>
           </div>
           ${children.length && expanded ? this.branch(children) : ""}

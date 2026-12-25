@@ -96,7 +96,7 @@ fn validate(pages: &[Value]) -> Result<()> {
                                     && b["text"].is_string()
                                     && b["done"].is_boolean()
                                     && b["col"].as_u64().is_some_and(|x| x < n)
-                                    && b["kind"].as_u64().is_some_and(|x| x <= 14)
+                                    && b["kind"].as_u64().is_some_and(|x| x <= 15)
                             })
                         })
                 })

@@ -27,3 +27,18 @@ test("search notes from the editor by title and content", async ({ page }) => {
   await expect(search).toBeHidden();
   await expect(page.locator("textarea")).toBeFocused();
 });
+
+test("sidebar opens the same search dialog as Ctrl+P", async ({ page }) => {
+  await page.goto("http://localhost:5173");
+  const trigger = page.getByRole("button", { name: "Search notes" });
+  await trigger.click();
+  const search = page.getByRole("combobox", { name: "Search notes" });
+  await expect(search).toBeFocused();
+  await search.fill("algebra");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await search.press("Escape");
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Control+p");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+});

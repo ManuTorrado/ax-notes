@@ -128,3 +128,33 @@ test("remember full width independently for each page", async ({ page }) => {
   await toggle.click();
   await expect(article).toHaveCSS("width", "780px");
 });
+
+test("color a multiline block from the handle, move, reload and clear", async ({page}) => {
+  await page.goto("http://localhost:5173");
+  await page.getByText("New page").click();
+  await page.locator(".title").fill("Highlights");
+  const blocks = page.locator(".block");
+  await page.locator("textarea").fill("One\nTwo");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Other");
+  const palette = page.getByRole("group", { name: "Block color" });
+  await blocks.first().locator(".handle").click();
+  await expect(blocks.first()).toHaveCSS("outline-style","solid");
+  await palette.getByTitle("Yellow").click();
+  const background = (index:number)=>blocks.nth(index).evaluate(el=>getComputedStyle(el).backgroundColor);
+  const yellow = await background(0);
+  expect(yellow).not.toBe(await background(1));
+  await blocks.first().locator(".handle").click();
+  await page.getByText("Move down").click();
+  await expect(blocks.last()).toHaveCSS("background-color",yellow);
+  await page.reload();
+  await page.locator("aside").getByText("Highlights").click();
+  await expect(blocks.last()).toHaveCSS("background-color",yellow);
+  await blocks.last().locator(".handle").click();
+  await expect(palette.getByTitle("Yellow")).toHaveAttribute("aria-pressed","true");
+  await palette.getByTitle("Remove color").click();
+  await expect(blocks.last()).toHaveCSS("background-color",await background(0));
+  await page.getByText("New board").click();
+  await page.locator(".handle").click();
+  await expect(palette).toHaveCount(0);
+});
